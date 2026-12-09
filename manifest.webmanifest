@@ -1,0 +1,14 @@
+{
+  "name": "Posnami tri zvoke",
+  "short_name": "Ritmi",
+  "lang": "sl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f200ff",
+  "theme_color": "#f200ff",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

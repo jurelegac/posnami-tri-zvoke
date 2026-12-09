@@ -1,0 +1,181 @@
+/* Vse mere so iz Figma okvirja "PROTOTIP 320X" (320 × 603). */
+:root {
+  --bg: #f200ff;
+  --grey: #d9d9d9;
+  --red: #ff0000;
+  --white: #ffffff;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  font-family: "Inter", system-ui, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#app {
+  position: relative;
+  width: 320px;
+  height: 603px;
+  flex: none;
+  background: var(--bg);
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+button {
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:focus { outline: none; }
+
+.label {
+  position: absolute;
+  margin: 0;
+  font-size: 12px;
+  line-height: normal;
+  color: var(--white);
+  white-space: nowrap;
+}
+
+.title  { left: 0; width: 320px; text-align: center; top: 27px; }
+.timer  { left: 0; width: 320px; text-align: center; font-variant-numeric: tabular-nums; }
+#recTimer { top: 166px; }
+#mixTimer { top: 555px; }
+#bpmLabel { left: 22px; top: 219px; }
+#pitchLabel { left: 89px; top: 474px; }
+#filterLabel { left: 197px; top: 474px; }
+
+/* ---------- Gumbi za snemanje zvokov ---------- */
+.shape svg { display: block; overflow: visible; }
+.shape .body { fill: var(--grey); stroke: transparent; stroke-width: 2.5; transition: stroke .15s; }
+.shape .rec  { fill: var(--red); opacity: 0; }
+#shape0 { left: 22px;  top: 68px; width: 73px; height: 73px; }
+#shape1 { left: 108px; top: 68px; width: 98px; height: 74px; }  /* trikotnik zaseda zgornjih 73,5 px okvirja 98 × 98 */
+#shape2 { left: 219px; top: 68px; width: 73px; height: 73px; }
+
+.shape.recording .rec { opacity: 1; animation: blink 1s steps(2, start) infinite; }
+.shape.selected .body { stroke: var(--white); }
+.shape.empty { opacity: 1; }
+.shape.has-sound:active svg { transform: scale(.96); }
+
+@keyframes blink { to { opacity: .35; } }
+
+/* ---------- BPM drsnik ---------- */
+#bpm {
+  position: absolute;
+  left: 85px;
+  top: 215px;
+}
+
+/* ---------- Mreža korakov ---------- */
+#grid { position: absolute; inset: 0; pointer-events: none; }
+
+.step {
+  position: absolute;
+  width: 35px;            /* večja površina za prst kot 23 px krogec */
+  height: 43px;
+  margin-left: -6px;
+  margin-top: -10px;
+  pointer-events: auto;
+}
+.step::before {           /* sivi krogec 23 px */
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 10px;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: var(--grey);
+  transition: opacity .1s;
+}
+.step.off::before { opacity: .3; }
+.step.hit::before { transform: scale(1.12); }
+
+.playhead {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--red);
+  pointer-events: none;
+}
+
+.division {
+  position: absolute;
+  left: 292px;
+  width: 28px;
+  height: 43px;
+  margin-top: -10px;
+  font-size: 10px;
+  color: var(--white);
+  text-align: center;
+  line-height: 43px;
+  pointer-events: auto;
+  opacity: .85;
+}
+.playhead.dim { opacity: .45; }
+
+/* ---------- Vrtljiva gumba ---------- */
+.knob { position: absolute; top: 400px; }
+#pitch  { left: 70px; }
+#filter { left: 175px; }
+
+/* ---------- Gumb za snemanje ritma ---------- */
+#mixRec {
+  left: 123px;
+  top: 477px;
+  width: 67px;
+  height: 67px;
+  border-radius: 50%;
+  background: var(--red);
+  overflow: visible;
+}
+#mixRec .dot {
+  position: absolute;
+  left: 22px;
+  top: -22px;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: var(--white);
+  opacity: 0;
+}
+#mixRec.recording .dot { opacity: 1; animation: blink 1s steps(2, start) infinite; }
+#mixRec:active { transform: scale(.97); }
+
+/* ---------- Kratko obvestilo ---------- */
+#toast {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 190px;
+  margin: 0;
+  font-size: 11px;
+  color: var(--white);
+  text-align: center;
+  opacity: 0;
+  transition: opacity .3s;
+  pointer-events: none;
+}
+#toast.show { opacity: 1; }
