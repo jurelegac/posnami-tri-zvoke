@@ -14,13 +14,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
 
   <!-- Knjižnice s spleta -->
   <!-- Tone.js: zvočni pogon (mikrofon, predvajanje, filter, takt, snemanje izhoda) -->
   <script src="https://unpkg.com/tone@15.1.22/build/Tone.js"></script>
   <!-- webaudio-controls: vrtljiva gumba (pitch, filter) in drsnik (bpm) -->
   <script src="https://cdn.jsdelivr.net/gh/g200kg/webaudio-controls@282610abc14e0ab3c6273a0b977ae5d6677f426c/webaudio-controls.js"></script>
+  <!-- WEBMIDI.js: priklop MIDI naprave (klaviatura, npr. Arturia KeyStep) -->
+  <script src="https://cdn.jsdelivr.net/npm/webmidi@3.1.12/dist/iife/webmidi.iife.min.js"></script>
 </head>
 <body>
   <main id="app" aria-label="Ustvarjalec ritmov">
@@ -48,7 +50,9 @@
 
     <p class="label timer" id="recTimer">00:00:00</p>
 
-    <p class="label" id="bpmLabel">bpm: 30</p>
+    <!-- Tap na število = ročni vpis bpm -->
+    <label class="label" id="bpmLabel">bpm: <input id="bpmInput" type="text" inputmode="numeric"
+      pattern="[0-9]*" maxlength="3" value="30" aria-label="Vpiši bpm"></label>
     <webaudio-slider id="bpm" min="30" max="240" step="1" value="30"
       width="216" height="23" knobwidth="23" knobheight="23" ditchlength="193"
       src="img/slider-line.svg" knobsrc="img/slider-knob.svg" tooltip=""></webaudio-slider>
@@ -64,18 +68,18 @@
     <p class="label" id="filterLabel">filter</p>
 
     <!-- Efekti za izbran zvok -->
-    <button class="fx" data-fx="odmev"   style="left:178px;top:379px" aria-label="Efekt odmev"></button>
-    <button class="fx" data-fx="dvorana" style="left:222px;top:379px" aria-label="Efekt dvorana"></button>
-    <button class="fx" data-fx="robot"   style="left:267px;top:379px" aria-label="Efekt robot"></button>
-    <button class="fx" data-fx="vesolje" style="left:178px;top:423px" aria-label="Efekt vesolje"></button>
-    <button class="fx" data-fx="nazaj"   style="left:222px;top:423px" aria-label="Efekt nazaj"></button>
-    <button class="fx" data-fx="posast"  style="left:267px;top:423px" aria-label="Efekt pošast"></button>
-    <p class="label fx-label" style="left:173px;top:403px">odmev</p>
-    <p class="label fx-label" style="left:214px;top:403px">dvorana</p>
-    <p class="label fx-label" style="left:266px;top:403px">robot</p>
-    <p class="label fx-label" style="left:173px;top:449px">vesolje</p>
-    <p class="label fx-label" style="left:221px;top:449px">nazaj</p>
-    <p class="label fx-label" style="left:263px;top:449px">pošast</p>
+    <button class="fx" data-fx="odmev"   style="left:183px;top:379px" aria-label="Efekt odmev"></button>
+    <button class="fx" data-fx="dvorana" style="left:227px;top:379px" aria-label="Efekt dvorana"></button>
+    <button class="fx" data-fx="robot"   style="left:271px;top:379px" aria-label="Efekt robot"></button>
+    <button class="fx" data-fx="vesolje" style="left:183px;top:423px" aria-label="Efekt vesolje"></button>
+    <button class="fx" data-fx="nazaj"   style="left:227px;top:423px" aria-label="Efekt nazaj"></button>
+    <button class="fx" data-fx="posast"  style="left:271px;top:423px" aria-label="Efekt pošast"></button>
+    <p class="label fx-label" style="left:178px;top:403px">odmev</p>
+    <p class="label fx-label" style="left:219px;top:403px">dvorana</p>
+    <p class="label fx-label" style="left:270px;top:403px">robot</p>
+    <p class="label fx-label" style="left:178px;top:449px">vesolje</p>
+    <p class="label fx-label" style="left:226px;top:449px">nazaj</p>
+    <p class="label fx-label" style="left:267px;top:449px">pošast</p>
 
     <button id="mixRec" aria-label="Posnemi ritem v WAV">
       <span class="dot"></span>
@@ -85,9 +89,13 @@
     <button id="reset" aria-label="Reset – pobriši vse"></button>
     <p class="label" id="resetLabel">reset</p>
 
+    <!-- MIDI: okvirček je prazen, dokler naprava ni priključena -->
+    <button id="midiBox" aria-label="MIDI naprava"><span id="midiName"></span></button>
+    <p class="label" id="midiLabel">midi</p>
+
     <p id="toast" role="status"></p>
   </main>
 
-  <script type="module" src="app.js?v=4"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>

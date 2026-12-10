@@ -1,5 +1,5 @@
 // Ustvarjalec ritmov – posnami tri zvoke in iz njih sestavi ritem.
-// Knjižnice: Tone.js (zvok), webaudio-controls (gumba, drsnik), audiobuffer-to-wav (izvoz WAV).
+// Knjižnice: Tone.js (zvok), webaudio-controls (gumba, drsniki), WEBMIDI.js (MIDI), audiobuffer-to-wav (izvoz WAV).
 import toWav from "https://esm.sh/audiobuffer-to-wav@1.0.0";
 
 const Tone = window.Tone;
@@ -9,8 +9,11 @@ const MAX_REC_SEC = 5;          // najdaljši posnetek zvoka
 const STEPS = 8;                // krogcev v vrstici
 const DIVISIONS = [1, 2, 4, 8]; // 1/1, 1/2, 1/4, 1/8
 const LONG_PRESS_MS = 600;      // dolg pritisk na lik = posnemi znova
-const GRID = { left: 22, colGap: 35, rowTops: [247, 290, 333] }; // iz Figme
+const GRID = { left: 26, colGap: 35, rowTops: [243, 286, 329] }; // iz Figme
 const DEFAULT_BPM = 30;
+const MIN_BPM = 30, MAX_BPM = 240;
+const DEFAULT_VOL = 0.83;       // ročaj v Figmi je malo pod vrhom
+const MIDI_ROOT = 60;           // tipka C4 zaigra zvok v originalni višini
 const EFFECTS = ["odmev", "dvorana", "robot", "vesolje", "nazaj", "posast"];
 
 // ---------------- Stanje ----------------
@@ -34,9 +37,11 @@ const tracks = [0, 1, 2].map(() => {
     odmev: new Tone.FeedbackDelay({ delayTime: 0.25, feedback: 0.45, wet: 0 }),
     dvorana: new Tone.Reverb({ decay: 3.5, preDelay: 0.02, wet: 0 }),
   };
-  player.chain(hp, lp, fx.posast, fx.robot, fx.vesolje, fx.odmev, fx.dvorana, master);
+  const vol = new Tone.Gain(volGain(DEFAULT_VOL)); // glasnost kanala (drsnik levo od vrstice)
+  player.chain(hp, lp, fx.posast, fx.robot, fx.vesolje, fx.odmev, fx.dvorana, vol, master);
   return {
-    player, hp, lp, fx,
+    player, hp, lp, fx, vol,
+    volume: DEFAULT_VOL,            // 0 … 1, položaj drsnika
     on: {},                         // kateri efekti so vklopljeni
     bpm: DEFAULT_BPM,               // vsak zvok ima svoj bpm
     step: 0,
@@ -65,7 +70,7 @@ const shapeEls = [0, 1, 2].map((i) => $("shape" + i));
 const recTimer = $("recTimer");
 const mixTimer = $("mixTimer");
 const bpmSlider = $("bpm");
-const bpmLabel = $("bpmLabel");
+const bpmInput = $("bpmInput");
 const pitchKnob = $("pitch");
 const filterKnob = $("filter");
 const mixBtn = $("mixRec");
@@ -78,6 +83,12 @@ function toast(msg) {
   toastEl.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+}
+
+// Drsnik 0 … 1 → ojačanje. Kvadrat, da se tišanje sliši enakomerno;
+// privzeti položaj (0,83) = polna glasnost, čisto zgoraj = malo glasneje (+3 dB).
+function volGain(v) {
+  return Math.pow(v / DEFAULT_VOL, 2);
 }
 
 function fmt(ms) {
@@ -122,6 +133,30 @@ tracks.forEach((t, r) => {
     grid.appendChild(b);
     t.els.steps.push(b);
   }
+  // Drsnik glasnosti (navpičen, iz knjižnice webaudio-controls)
+  const v = document.createElement("webaudio-slider");
+  v.className = "vol";
+  v.style.top = top + "px";
+  Object.entries({
+    direction: "vert", min: 0, max: 1, step: 0.01, value: DEFAULT_VOL,
+    width: 17, height: 23, knobwidth: 17, knobheight: 5, ditchlength: 18,
+    sensitivity: 0.4, src: "img/fader-line.svg", knobsrc: "img/fader-knob.svg", tooltip: "",
+  }).forEach(([k, val]) => v.setAttribute(k, val));
+  v.setAttribute("aria-label", `Glasnost zvoka ${r + 1}`);
+  v.addEventListener("input", (e) => {
+    t.volume = +e.target.value;
+    t.vol.gain.rampTo(volGain(t.volume), 0.03);
+  });
+  // dvojni tap vrne glasnost na privzeto
+  let lastTap = 0;
+  v.addEventListener("pointerdown", () => {
+    const now = performance.now();
+    if (now - lastTap < 300) v.setValue(DEFAULT_VOL, true);
+    lastTap = now;
+  });
+  grid.appendChild(v);
+  t.els.vol = v;
+
   const ph = document.createElement("div");
   ph.className = "playhead";
   grid.appendChild(ph);
@@ -332,7 +367,7 @@ function select(r) {
   pitchKnob.setValue(t.pitch, false);
   filterKnob.setValue(t.filter, false);
   bpmSlider.setValue(t.bpm, false);
-  bpmLabel.textContent = "bpm: " + t.bpm;
+  bpmInput.value = t.bpm;
   fxEls.forEach((el) => el.classList.toggle("on", !!t.on[el.dataset.fx]));
 }
 
@@ -381,13 +416,32 @@ filterKnob.addEventListener("change", needsSound);
 
 // ---------------- BPM ----------------
 // Drsnik spreminja bpm izbranega zvoka.
-bpmSlider.addEventListener("input", (e) => {
+function setBpm(v) {
   const t = tracks[selected];
-  t.bpm = Math.round(+e.target.value);
-  bpmLabel.textContent = "bpm: " + t.bpm;
+  t.bpm = Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(v)));
+  bpmInput.value = t.bpm;
   updateLoop(t);
-});
+}
+bpmSlider.addEventListener("input", (e) => setBpm(+e.target.value));
 bpmSlider.addEventListener("change", needsSound);
+
+// Ročni vpis: tap na število, vpiši, potrdi z Enter (ali tapni drugam).
+bpmInput.addEventListener("focus", () => bpmInput.select());
+bpmInput.addEventListener("input", () => {
+  bpmInput.value = bpmInput.value.replace(/\D/g, "").slice(0, 3);
+});
+bpmInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") bpmInput.blur();
+  if (e.key === "Escape") { bpmInput.value = tracks[selected].bpm; bpmInput.blur(); }
+});
+bpmInput.addEventListener("blur", () => {
+  const v = parseInt(bpmInput.value, 10);
+  if (Number.isNaN(v)) { bpmInput.value = tracks[selected].bpm; return; }
+  if (v < MIN_BPM || v > MAX_BPM) toast(`bpm je lahko od ${MIN_BPM} do ${MAX_BPM}`);
+  setBpm(v);
+  bpmSlider.setValue(tracks[selected].bpm, false);
+  needsSound();
+});
 
 // ---------------- Efekti ----------------
 // Tap vklopi/izklopi efekt za izbran zvok; vklopljen gumb ima rdečo pikico nad sabo.
@@ -511,6 +565,9 @@ $("reset").addEventListener("click", () => {
     applyPitch(t);
     applyFilter(t);
     t.bpm = DEFAULT_BPM;
+    t.volume = DEFAULT_VOL;
+    t.vol.gain.rampTo(volGain(DEFAULT_VOL), 0.03);
+    t.els.vol.setValue(DEFAULT_VOL, false);
     t.step = 0;
     updateLoop(t);
     EFFECTS.forEach((name) => { t.on[name] = false; applyEffect(t, name); });
@@ -523,6 +580,86 @@ $("reset").addEventListener("click", () => {
   mixTimer.textContent = "00:00:00";
   refreshRows();
   toast("Vse je pobrisano");
+});
+
+// ---------------- MIDI ----------------
+// Tipke na MIDI klaviaturi igrajo izbran zvok v različnih višinah (C4 = original),
+// moč udarca določa glasnost. Kolesce "mod" (CC1) vrti filter, "pitch bend" pitch.
+const midiBox = $("midiBox");
+const midiName = $("midiName");
+const midiSupported = !!navigator.requestMIDIAccess && !!window.WebMidi;
+let midiReady = false;
+
+function refreshMidi() {
+  const inputs = midiReady ? WebMidi.inputs : [];
+  midiName.textContent = inputs.map((i) => i.name).join(", ");
+  midiBox.classList.toggle("connected", inputs.length > 0);
+  inputs.forEach(attachMidi);
+}
+
+const attached = new WeakSet();
+function attachMidi(input) {
+  if (attached.has(input)) return;
+  attached.add(input);
+  input.addListener("noteon", (e) => playNote(e.note.number, e.note.attack));
+  input.addListener("controlchange", (e) => {
+    if (e.controller.number === 1) filterKnob.setValue(-1 + 2 * e.rawValue / 127, true);
+  });
+  input.addListener("pitchbend", (e) => pitchKnob.setValue(e.value * 12, true));
+}
+
+// Vsaka tipka dobi svoj kratek predvajalnik, zato lahko zaigraš več tipk hkrati.
+function playNote(note, velocity) {
+  const t = tracks[selected];
+  if (!t.hasSound) { toast("Najprej posnemi zvok"); return; }
+  ensureAudio();
+  const g = new Tone.Gain(0.25 + 0.75 * velocity).connect(t.hp);
+  const src = new Tone.ToneBufferSource({
+    url: t.player.buffer, // že obrnjen, če je vklopljen efekt "nazaj"
+    playbackRate: Math.pow(2, (t.pitch + note - MIDI_ROOT) / 12),
+    fadeIn: 0.003,
+    fadeOut: 0.02,
+  }).connect(g);
+  src.onended = () => { src.dispose(); g.dispose(); };
+  src.start();
+  const el = shapeEls[selected];
+  el.classList.add("midi-hit");
+  setTimeout(() => el.classList.remove("midi-hit"), 90);
+}
+
+async function enableMidi() {
+  if (!midiSupported) return false;
+  try {
+    await WebMidi.enable();
+    midiReady = true;
+    WebMidi.addListener("connected", refreshMidi);
+    WebMidi.addListener("disconnected", refreshMidi);
+    refreshMidi();
+    return true;
+  } catch (err) {
+    console.warn(err);
+    return false;
+  }
+}
+
+// Kjer je dovoljenje že dano (ali ga ni treba), se MIDI vklopi sam.
+// Sicer ga vklopi tap na okvirček.
+if (midiSupported && navigator.permissions) {
+  navigator.permissions.query({ name: "midi" })
+    .then((p) => { if (p.state === "granted") enableMidi(); })
+    .catch(() => {});
+}
+
+midiBox.addEventListener("click", async () => {
+  if (!midiSupported) {
+    toast("Ta brskalnik ne podpira MIDI (na iPhonu ne deluje)");
+    return;
+  }
+  if (!midiReady && !(await enableMidi())) {
+    toast("Dovoli dostop do MIDI naprav");
+    return;
+  }
+  toast(WebMidi.inputs.length ? "MIDI: " + midiName.textContent : "Priključi MIDI napravo");
 });
 
 // ---------------- Števci časa ----------------
@@ -549,7 +686,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 
 // Za preizkus brez mikrofona: window.__rhythm.loadTestTone(0)
 window.__rhythm = {
-  tracks, transport, prepareRecording,
+  tracks, transport, prepareRecording, playNote,
   async loadTestTone(r, freq = 440 + r * 220) {
     const buf = await Tone.Offline(() => {
       const o = new Tone.Oscillator(freq, "triangle").toDestination();

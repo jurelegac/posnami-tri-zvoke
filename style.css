@@ -60,10 +60,32 @@ button:focus { outline: none; }
 .title  { left: 0; width: 320px; text-align: center; top: 27px; }
 .timer  { left: 0; width: 320px; text-align: center; font-variant-numeric: tabular-nums; }
 #recTimer { top: 166px; }
-#mixTimer { top: 570px; }
-#bpmLabel { left: 22px; top: 206px; }
-#pitchLabel { left: 41px; top: 449px; }
-#filterLabel { left: 118px; top: 449px; }
+#mixTimer { top: 562px; }
+#bpmLabel { left: 22px; top: 199px; width: 62px; height: 15px; }
+/* Število bpm je polje za vpis. Pisava 16 px, pomanjšana na 12 px, da iPhone ob tapu ne poveča strani. */
+#bpmInput {
+  position: absolute;
+  left: 31px;
+  top: -3px;
+  width: 40px;
+  height: 20px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  line-height: 20px;
+  transform: scale(.75);
+  transform-origin: 0 50%;
+  outline: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+#bpmInput:focus { text-decoration: underline; }
+#pitchLabel { left: 38px; top: 449px; }
+#filterLabel { left: 115px; top: 449px; }
 
 /* ---------- Gumbi za snemanje zvokov ---------- */
 .shape svg { display: block; overflow: visible; }
@@ -84,7 +106,7 @@ button:focus { outline: none; }
 #bpm {
   position: absolute;
   left: 85px;
-  top: 202px;
+  top: 195px;
 }
 
 /* ---------- Mreža korakov ---------- */
@@ -123,8 +145,8 @@ button:focus { outline: none; }
 
 .division {
   position: absolute;
-  left: 292px;
-  width: 28px;
+  left: 296px;
+  width: 24px;
   height: 43px;
   margin-top: -10px;
   font-size: 10px;
@@ -136,10 +158,20 @@ button:focus { outline: none; }
 }
 .playhead.dim { opacity: .45; }
 
+/* Drsnik glasnosti levo od vrstice: črta 23 px, siv ročaj 17 × 5.
+   Odmik (padding) poveča površino za prst, risba ostane na mestu iz Figme. */
+.vol {
+  position: absolute;
+  left: 0;
+  padding: 8px 2px 8px 5px;
+  margin-top: -8px;
+  pointer-events: auto;
+}
+
 /* ---------- Vrtljiva gumba ---------- */
 .knob { position: absolute; top: 379px; }
-#pitch  { left: 22px; }
-#filter { left: 96px; }
+#pitch  { left: 19px; }
+#filter { left: 93px; }
 
 /* ---------- Efekti ---------- */
 .fx {
@@ -173,7 +205,7 @@ button:focus { outline: none; }
 /* ---------- Gumb za snemanje ritma ---------- */
 #mixRec {
   left: 123px;
-  top: 492px;
+  top: 484px;
   width: 67px;
   height: 67px;
   border-radius: 50%;
@@ -195,8 +227,8 @@ button:focus { outline: none; }
 
 /* ---------- Reset ---------- */
 #reset {
-  left: 261px;            /* krogec 23 px na 267/536, okoli njega večja površina za prst */
-  top: 530px;
+  left: 261px;            /* krogec 23 px na 267/528, okoli njega večja površina za prst */
+  top: 522px;
   width: 35px;
   height: 35px;
 }
@@ -211,7 +243,31 @@ button:focus { outline: none; }
   background: var(--grey);
 }
 #reset:active::before { transform: scale(.9); }
-#resetLabel { left: 264px; top: 570px; }
+#resetLabel { left: 264px; top: 562px; }
+
+/* ---------- MIDI ---------- */
+#midiBox {
+  left: 19px;
+  top: 532px;
+  width: 71px;
+  height: 16px;
+  background: var(--grey);
+  overflow: hidden;
+}
+#midiName {
+  position: absolute;
+  left: 7px;
+  right: 3px;
+  top: 3px;
+  font-size: 8px;
+  line-height: 10px;
+  color: #000;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#midiLabel { left: 41px; top: 562px; }
 
 /* ---------- Kratko obvestilo ---------- */
 #toast {
@@ -228,3 +284,4 @@ button:focus { outline: none; }
   pointer-events: none;
 }
 #toast.show { opacity: 1; }
+.shape.midi-hit svg { transform: scale(.96); }
