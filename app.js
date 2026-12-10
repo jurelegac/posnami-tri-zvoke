@@ -39,6 +39,7 @@ let micRec = null;   // { track, t0, timeout } med snemanjem zvoka
 let micBusy = false; // med odpiranjem mikrofona ali obdelavo posnetka
 let mixRec = null;   // { t0 } med snemanjem ritma
 let mic = null, micRecorder = null;
+let resetGen = 0;    // poveča se ob resetu; nedokončana snemanja se nato zavržejo
 
 const mixRecorder = new Tone.Recorder();
 Tone.getDestination().connect(mixRecorder);
@@ -199,12 +200,14 @@ async function stopMicRecording() {
   micRec = null;
   micBusy = true;
   shapeEls[r].classList.remove("recording");
+  const gen = resetGen;
   try {
     const blob = await micRecorder.stop();
     mic.close(); // zapri mikrofon, da telefon predvaja na zvočnik in ne na slušalko
     setAudioSession("playback");
     const raw = await Tone.getContext().decodeAudioData(await blob.arrayBuffer());
     const buf = new Tone.ToneAudioBuffer(prepareRecording(raw));
+    if (gen !== resetGen) { micBusy = false; return; } // med obdelavo je bil pritisnjen reset
     const t = tracks[r];
     t.player.buffer = buf;
     t.hasSound = true;
@@ -363,8 +366,10 @@ mixBtn.addEventListener("click", async () => {
   }
   mixRec = null;
   mixBtn.classList.remove("recording");
+  const gen = resetGen;
   try {
     const blob = await mixRecorder.stop();
+    if (gen !== resetGen) return;
     const raw = await Tone.getContext().decodeAudioData(await blob.arrayBuffer());
     normalize(raw);
     const wav = toWav(raw);
@@ -407,6 +412,52 @@ function download(blob, name) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
+
+// ---------------- Reset: vse na začetek ----------------
+// Pobriše posnete zvoke, vklopi vse korake, hitrosti na 1/4, bpm na 30,
+// pitch in filter na sredino ter prekine morebitno snemanje (brez shranjevanja).
+$("reset").addEventListener("click", () => {
+  resetGen++;
+  if (micRec) {
+    clearTimeout(micRec.timeout);
+    micRec = null;
+    micRecorder.stop().catch(() => {});
+    mic.close();
+    setAudioSession("playback");
+  }
+  if (mixRec) {
+    mixRec = null;
+    mixRecorder.stop().catch(() => {});
+    mixBtn.classList.remove("recording");
+  }
+  micBusy = false;
+
+  tracks.forEach((t, r) => {
+    t.player.stop();
+    t.hasSound = false;
+    t.steps.fill(true);
+    t.els.steps.forEach((el) => el.classList.remove("off"));
+    t.div = 4;
+    t.els.div.textContent = "1/4";
+    t.pitch = 0;
+    t.filter = 0;
+    applyPitch(t);
+    applyFilter(t);
+    shapeEls[r].classList.remove("recording", "has-sound", "selected");
+    shapeEls[r].classList.add("empty");
+    movePlayhead(r, 0);
+  });
+  tick = 0;
+  select(0);
+
+  bpmSlider.setValue(30, false);
+  transport.bpm.value = 30;
+  bpmLabel.textContent = "bpm: 30";
+  recTimer.textContent = "00:00:00";
+  mixTimer.textContent = "00:00:00";
+  refreshRows();
+  toast("Vse je pobrisano");
+});
 
 // ---------------- Števci časa ----------------
 let rafOn = false;

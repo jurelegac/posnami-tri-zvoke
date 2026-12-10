@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
 
   <!-- Knjižnice s spleta -->
   <!-- Tone.js: zvočni pogon (mikrofon, predvajanje, filter, takt, snemanje izhoda) -->
@@ -68,9 +68,12 @@
     </button>
     <p class="label timer" id="mixTimer">00:00:00</p>
 
+    <button id="reset" aria-label="Reset – pobriši vse"></button>
+    <p class="label" id="resetLabel">reset</p>
+
     <p id="toast" role="status"></p>
   </main>
 
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=3"></script>
 </body>
 </html>

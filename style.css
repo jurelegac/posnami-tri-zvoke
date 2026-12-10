@@ -164,6 +164,26 @@ button:focus { outline: none; }
 #mixRec.recording .dot { opacity: 1; animation: blink 1s steps(2, start) infinite; }
 #mixRec:active { transform: scale(.97); }
 
+/* ---------- Reset ---------- */
+#reset {
+  left: 261px;            /* krogec 23 px na 267/521, okoli njega večja površina za prst */
+  top: 515px;
+  width: 35px;
+  height: 35px;
+}
+#reset::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: var(--grey);
+}
+#reset:active::before { transform: scale(.9); }
+#resetLabel { left: 264px; top: 555px; }
+
 /* ---------- Kratko obvestilo ---------- */
 #toast {
   position: absolute;
