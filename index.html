@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
 
   <!-- Knjižnice s spleta -->
   <!-- Tone.js: zvočni pogon (mikrofon, predvajanje, filter, takt, snemanje izhoda) -->
@@ -63,6 +63,20 @@
     <p class="label" id="pitchLabel">pitch</p>
     <p class="label" id="filterLabel">filter</p>
 
+    <!-- Efekti za izbran zvok -->
+    <button class="fx" data-fx="odmev"   style="left:178px;top:379px" aria-label="Efekt odmev"></button>
+    <button class="fx" data-fx="dvorana" style="left:222px;top:379px" aria-label="Efekt dvorana"></button>
+    <button class="fx" data-fx="robot"   style="left:267px;top:379px" aria-label="Efekt robot"></button>
+    <button class="fx" data-fx="vesolje" style="left:178px;top:423px" aria-label="Efekt vesolje"></button>
+    <button class="fx" data-fx="nazaj"   style="left:222px;top:423px" aria-label="Efekt nazaj"></button>
+    <button class="fx" data-fx="posast"  style="left:267px;top:423px" aria-label="Efekt pošast"></button>
+    <p class="label fx-label" style="left:173px;top:403px">odmev</p>
+    <p class="label fx-label" style="left:214px;top:403px">dvorana</p>
+    <p class="label fx-label" style="left:266px;top:403px">robot</p>
+    <p class="label fx-label" style="left:173px;top:449px">vesolje</p>
+    <p class="label fx-label" style="left:221px;top:449px">nazaj</p>
+    <p class="label fx-label" style="left:263px;top:449px">pošast</p>
+
     <button id="mixRec" aria-label="Posnemi ritem v WAV">
       <span class="dot"></span>
     </button>
@@ -74,6 +88,6 @@
     <p id="toast" role="status"></p>
   </main>
 
-  <script type="module" src="app.js?v=3"></script>
+  <script type="module" src="app.js?v=4"></script>
 </body>
 </html>

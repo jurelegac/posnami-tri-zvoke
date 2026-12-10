@@ -9,11 +9,14 @@ const MAX_REC_SEC = 5;          // najdaljši posnetek zvoka
 const STEPS = 8;                // krogcev v vrstici
 const DIVISIONS = [1, 2, 4, 8]; // 1/1, 1/2, 1/4, 1/8
 const LONG_PRESS_MS = 600;      // dolg pritisk na lik = posnemi znova
-const GRID = { left: 22, colGap: 35, rowTops: [263, 306, 349] }; // iz Figme
+const GRID = { left: 22, colGap: 35, rowTops: [247, 290, 333] }; // iz Figme
+const DEFAULT_BPM = 30;
+const EFFECTS = ["odmev", "dvorana", "robot", "vesolje", "nazaj", "posast"];
 
 // ---------------- Stanje ----------------
+// Takt Transporta je stalen; vsak zvok ima svoj bpm in svojo zanko (glej Sekvencer).
 const transport = Tone.getTransport();
-transport.bpm.value = 30;
+transport.bpm.value = 120;
 
 // Limiter prepreči popačenje, ko zaigrajo vsi trije zvoki hkrati.
 const master = new Tone.Limiter(-1).toDestination();
@@ -22,9 +25,21 @@ const tracks = [0, 1, 2].map(() => {
   const hp = new Tone.Filter({ type: "highpass", frequency: 20, rolloff: -24 });
   const lp = new Tone.Filter({ type: "lowpass", frequency: 20000, rolloff: -24 });
   const player = new Tone.Player({ fadeIn: 0.003, fadeOut: 0.02, volume: 0 });
-  player.chain(hp, lp, master);
+
+  // Efekti so vedno povezani; vklop/izklop = mešanje "wet" 0 ↔ 1 (brez prekinitev zvoka).
+  const fx = {
+    posast: new Tone.Distortion({ distortion: 0.9, wet: 0 }),
+    robot: new Tone.BitCrusher({ bits: 4, wet: 0 }),
+    vesolje: new Tone.Phaser({ frequency: 0.6, octaves: 4, baseFrequency: 300, wet: 0 }),
+    odmev: new Tone.FeedbackDelay({ delayTime: 0.25, feedback: 0.45, wet: 0 }),
+    dvorana: new Tone.Reverb({ decay: 3.5, preDelay: 0.02, wet: 0 }),
+  };
+  player.chain(hp, lp, fx.posast, fx.robot, fx.vesolje, fx.odmev, fx.dvorana, master);
   return {
-    player, hp, lp,
+    player, hp, lp, fx,
+    on: {},                         // kateri efekti so vklopljeni
+    bpm: DEFAULT_BPM,               // vsak zvok ima svoj bpm
+    step: 0,
     hasSound: false,
     steps: Array(STEPS).fill(true), // v dizajnu so vsi krogci sivi = vklopljeni
     div: 4,                         // privzeto 1/4
@@ -119,6 +134,7 @@ tracks.forEach((t, r) => {
   d.addEventListener("click", () => {
     t.div = DIVISIONS[(DIVISIONS.indexOf(t.div) + 1) % DIVISIONS.length];
     d.textContent = "1/" + t.div;
+    updateLoop(t);
   });
   d.textContent = "1/" + t.div;
   grid.appendChild(d);
@@ -140,17 +156,18 @@ function refreshRows() {
 }
 
 // ---------------- Sekvencer ----------------
-// En takt na osminke; vrstica z delitvijo 1/d se premakne vsakih 8/d osmink,
-// zato vse tri vrstice ostanejo poravnane ne glede na hitrost.
-let tick = 0;
-const CYCLE = STEPS * 8; // 64 osmink = cel krog najpočasnejše vrstice
-new Tone.Loop((time) => {
-  tracks.forEach((t, r) => {
-    const every = 8 / t.div;
-    if (tick % every !== 0) return;
-    const step = Math.floor(tick / every) % STEPS;
+// Vsak zvok ima svojo zanko: en korak traja (60 / bpm) × (4 / delitev) sekund,
+// npr. pri 120 bpm in 1/4 je korak dolg pol sekunde.
+function stepSeconds(t) {
+  return (60 / t.bpm) * (4 / t.div);
+}
+
+tracks.forEach((t, r) => {
+  t.loop = new Tone.Loop((time) => {
+    const step = t.step;
+    t.step = (t.step + 1) % STEPS;
     const play = t.hasSound && t.steps[step] && !(micRec && micRec.track === r);
-    if (play) t.player.start(time);
+    if (play) playAt(t, time);
     Tone.getDraw().schedule(() => {
       movePlayhead(r, step);
       if (play) {
@@ -159,9 +176,18 @@ new Tone.Loop((time) => {
         setTimeout(() => el.classList.remove("hit"), 90);
       }
     }, time);
-  });
-  tick = (tick + 1) % CYCLE;
-}, "8n").start(0);
+  }, stepSeconds(t)).start(0);
+});
+
+// Predogled (tap) lahko pade pred že načrtovan udarec ritma; Tone.js takrat
+// vrže napako, zato zagon ujamemo – zvok bo vseeno zaigral ob naslednjem koraku.
+function playAt(t, time) {
+  try { t.player.start(time); } catch { /* prekrivanje z načrtovanim udarcem */ }
+}
+
+function updateLoop(t) {
+  t.loop.interval = stepSeconds(t);
+}
 
 // ---------------- Snemanje zvoka z mikrofonom ----------------
 async function startMicRecording(r) {
@@ -210,6 +236,7 @@ async function stopMicRecording() {
     if (gen !== resetGen) { micBusy = false; return; } // med obdelavo je bil pritisnjen reset
     const t = tracks[r];
     t.player.buffer = buf;
+    t.player.reverse = !!t.on.nazaj; // nov posnetek obdrži efekt "nazaj"
     t.hasSound = true;
     shapeEls[r].classList.add("has-sound");
     shapeEls[r].classList.remove("empty");
@@ -223,7 +250,7 @@ async function stopMicRecording() {
 }
 
 // Surov signal mikrofona je na telefonih zelo tih (Tone.js izklopi obdelavo zvoka).
-// Zato posnetek: 1) odreže tišino na začetku, da zvok zaigra točno na korak,
+// Zato posnetek: 1) odreže tišino na začetku (da zvok zaigra točno na korak) in na koncu,
 // 2) skrajša na 5 s, 3) ojača tako, da je vrh pri 0,95 (največ 40×, da ne ojačamo samega šuma).
 function prepareRecording(raw) {
   const sr = raw.sampleRate;
@@ -233,16 +260,21 @@ function prepareRecording(raw) {
   if (peak < 0.002) toast("Skoraj nič se ne sliši – govori bližje telefonu");
 
   let start = 0;
+  let end = raw.length;
   if (peak > 0) {
     const thr = peak * 0.1;
     let first = raw.length;
+    let last = 0;
     for (const d of chans) {
       for (let i = 0; i < first; i++) if (Math.abs(d[i]) > thr) { first = i; break; }
+      for (let i = d.length - 1; i > last; i--) if (Math.abs(d[i]) > thr * 0.3) { last = i; break; }
     }
     start = Math.max(0, first - Math.round(sr * 0.01)); // 10 ms pred začetkom zvoka
     if (start >= raw.length) start = 0;
+    // tišino na koncu odrežemo (pomembno za efekt "nazaj"), pustimo 80 ms izzvenevanja
+    end = Math.min(raw.length, Math.max(last + Math.round(sr * 0.08), start + 1));
   }
-  const len = Math.max(1, Math.min(raw.length - start, Math.round(MAX_REC_SEC * sr)));
+  const len = Math.max(1, Math.min(end - start, Math.round(MAX_REC_SEC * sr)));
   const gain = peak > 0 ? Math.min(0.95 / peak, 40) : 1;
 
   const out = Tone.getContext().createBuffer(chans.length, len, sr);
@@ -285,7 +317,7 @@ shapeEls.forEach((el, r) => {
     if (!tracks[r].hasSound) startMicRecording(r);
     else {
       select(r);
-      tracks[r].player.start();
+      playAt(tracks[r]);
     }
   });
 });
@@ -296,8 +328,12 @@ shapeEls.forEach((el) => el.classList.add("empty"));
 function select(r) {
   selected = r;
   shapeEls.forEach((el, i) => el.classList.toggle("selected", i === r && tracks[i].hasSound));
-  pitchKnob.setValue(tracks[r].pitch, false);
-  filterKnob.setValue(tracks[r].filter, false);
+  const t = tracks[r];
+  pitchKnob.setValue(t.pitch, false);
+  filterKnob.setValue(t.filter, false);
+  bpmSlider.setValue(t.bpm, false);
+  bpmLabel.textContent = "bpm: " + t.bpm;
+  fxEls.forEach((el) => el.classList.toggle("on", !!t.on[el.dataset.fx]));
 }
 
 function applyPitch(t) {
@@ -344,10 +380,41 @@ filterKnob.addEventListener("change", needsSound);
 });
 
 // ---------------- BPM ----------------
+// Drsnik spreminja bpm izbranega zvoka.
 bpmSlider.addEventListener("input", (e) => {
-  const bpm = Math.round(+e.target.value);
-  transport.bpm.value = bpm;
-  bpmLabel.textContent = "bpm: " + bpm;
+  const t = tracks[selected];
+  t.bpm = Math.round(+e.target.value);
+  bpmLabel.textContent = "bpm: " + t.bpm;
+  updateLoop(t);
+});
+bpmSlider.addEventListener("change", needsSound);
+
+// ---------------- Efekti ----------------
+// Tap vklopi/izklopi efekt za izbran zvok; vklopljen gumb ima rdečo pikico nad sabo.
+const fxEls = [...document.querySelectorAll(".fx")];
+
+function applyEffect(t, name) {
+  const on = !!t.on[name];
+  if (name === "nazaj") {
+    t.player.reverse = on; // posnetek se predvaja od konca proti začetku
+    return;
+  }
+  t.fx[name].wet.rampTo(on ? (name === "odmev" ? 0.5 : name === "dvorana" ? 0.6 : 1) : 0, 0.05);
+}
+
+fxEls.forEach((el) => {
+  el.addEventListener("click", () => {
+    const t = tracks[selected];
+    if (!t.hasSound) {
+      toast("Najprej posnemi zvok");
+      return;
+    }
+    const name = el.dataset.fx;
+    t.on[name] = !t.on[name];
+    el.classList.toggle("on", t.on[name]);
+    applyEffect(t, name);
+    playAt(t); // takoj zaslišiš, kako zveni
+  });
 });
 
 // ---------------- Snemanje ritma v WAV ----------------
@@ -415,7 +482,7 @@ function download(blob, name) {
 
 // ---------------- Reset: vse na začetek ----------------
 // Pobriše posnete zvoke, vklopi vse korake, hitrosti na 1/4, bpm na 30,
-// pitch in filter na sredino ter prekine morebitno snemanje (brez shranjevanja).
+// pitch in filter na sredino, izklopi efekte in prekine snemanje (brez shranjevanja).
 $("reset").addEventListener("click", () => {
   resetGen++;
   if (micRec) {
@@ -443,16 +510,15 @@ $("reset").addEventListener("click", () => {
     t.filter = 0;
     applyPitch(t);
     applyFilter(t);
+    t.bpm = DEFAULT_BPM;
+    t.step = 0;
+    updateLoop(t);
+    EFFECTS.forEach((name) => { t.on[name] = false; applyEffect(t, name); });
     shapeEls[r].classList.remove("recording", "has-sound", "selected");
     shapeEls[r].classList.add("empty");
     movePlayhead(r, 0);
   });
-  tick = 0;
   select(0);
-
-  bpmSlider.setValue(30, false);
-  transport.bpm.value = 30;
-  bpmLabel.textContent = "bpm: 30";
   recTimer.textContent = "00:00:00";
   mixTimer.textContent = "00:00:00";
   refreshRows();

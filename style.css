@@ -60,10 +60,10 @@ button:focus { outline: none; }
 .title  { left: 0; width: 320px; text-align: center; top: 27px; }
 .timer  { left: 0; width: 320px; text-align: center; font-variant-numeric: tabular-nums; }
 #recTimer { top: 166px; }
-#mixTimer { top: 555px; }
-#bpmLabel { left: 22px; top: 219px; }
-#pitchLabel { left: 89px; top: 474px; }
-#filterLabel { left: 197px; top: 474px; }
+#mixTimer { top: 570px; }
+#bpmLabel { left: 22px; top: 206px; }
+#pitchLabel { left: 41px; top: 449px; }
+#filterLabel { left: 118px; top: 449px; }
 
 /* ---------- Gumbi za snemanje zvokov ---------- */
 .shape svg { display: block; overflow: visible; }
@@ -84,7 +84,7 @@ button:focus { outline: none; }
 #bpm {
   position: absolute;
   left: 85px;
-  top: 215px;
+  top: 202px;
 }
 
 /* ---------- Mreža korakov ---------- */
@@ -137,14 +137,43 @@ button:focus { outline: none; }
 .playhead.dim { opacity: .45; }
 
 /* ---------- Vrtljiva gumba ---------- */
-.knob { position: absolute; top: 400px; }
-#pitch  { left: 70px; }
-#filter { left: 175px; }
+.knob { position: absolute; top: 379px; }
+#pitch  { left: 22px; }
+#filter { left: 96px; }
+
+/* ---------- Efekti ---------- */
+.fx {
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: #0011ff;
+  overflow: visible;
+}
+.fx::before {               /* večja površina za prst */
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.fx::after {                /* rdeča pikica = vklopljen (iz Figme: 16 px nad gumbom) */
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: -16px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--red);
+  opacity: 0;
+  pointer-events: none;
+}
+.fx.on::after { opacity: 1; }
+.fx:active { transform: scale(.92); }
+.fx-label { font-size: 10px; pointer-events: none; }
 
 /* ---------- Gumb za snemanje ritma ---------- */
 #mixRec {
   left: 123px;
-  top: 477px;
+  top: 492px;
   width: 67px;
   height: 67px;
   border-radius: 50%;
@@ -166,8 +195,8 @@ button:focus { outline: none; }
 
 /* ---------- Reset ---------- */
 #reset {
-  left: 261px;            /* krogec 23 px na 267/521, okoli njega večja površina za prst */
-  top: 515px;
+  left: 261px;            /* krogec 23 px na 267/536, okoli njega večja površina za prst */
+  top: 530px;
   width: 35px;
   height: 35px;
 }
@@ -182,7 +211,7 @@ button:focus { outline: none; }
   background: var(--grey);
 }
 #reset:active::before { transform: scale(.9); }
-#resetLabel { left: 264px; top: 555px; }
+#resetLabel { left: 264px; top: 570px; }
 
 /* ---------- Kratko obvestilo ---------- */
 #toast {
