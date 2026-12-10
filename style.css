@@ -154,11 +154,11 @@ button:focus { outline: none; }
   position: absolute;
   inset: -8px;
 }
-.fx::after {                /* rdeča pikica = vklopljen (iz Figme: 16 px nad gumbom) */
+.fx::after {                /* rdeča pikica = vklopljen, na sredini modrega gumba */
   content: "";
   position: absolute;
   left: 7px;
-  top: -16px;
+  top: 7px;
   width: 9px;
   height: 9px;
   border-radius: 50%;
