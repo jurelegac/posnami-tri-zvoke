@@ -21,7 +21,7 @@ const master = new Tone.Limiter(-1).toDestination();
 const tracks = [0, 1, 2].map(() => {
   const hp = new Tone.Filter({ type: "highpass", frequency: 20, rolloff: -24 });
   const lp = new Tone.Filter({ type: "lowpass", frequency: 20000, rolloff: -24 });
-  const player = new Tone.Player({ fadeIn: 0.003, fadeOut: 0.02, volume: -4 });
+  const player = new Tone.Player({ fadeIn: 0.003, fadeOut: 0.02, volume: 0 });
   player.chain(hp, lp, master);
   return {
     player, hp, lp,
@@ -72,7 +72,14 @@ function fmt(ms) {
   return [mm, ss, c].map((n) => String(n).padStart(2, "0")).join(":");
 }
 
+// iPhone (Safari 16.4+): način "playback" predvaja glasno na zvočnik tudi pri
+// vklopljenem tihem stikalu; med snemanjem preklopimo na "play-and-record".
+function setAudioSession(type) {
+  try { if (navigator.audioSession) navigator.audioSession.type = type; } catch {}
+}
+
 async function ensureAudio() {
+  if (!micRec && !micBusy) setAudioSession("playback");
   if (Tone.getContext().state !== "running") await Tone.start();
   if (transport.state !== "started") transport.start("+0.05");
 }
@@ -165,6 +172,7 @@ async function startMicRecording(r) {
       micRecorder = new Tone.Recorder();
       mic.connect(micRecorder); // mikrofon NI povezan na zvočnike (brez odmeva)
     }
+    setAudioSession("play-and-record");
     if (mic.state !== "started") await mic.open();
   } catch (err) {
     micBusy = false;
@@ -194,9 +202,9 @@ async function stopMicRecording() {
   try {
     const blob = await micRecorder.stop();
     mic.close(); // zapri mikrofon, da telefon predvaja na zvočnik in ne na slušalko
+    setAudioSession("playback");
     const raw = await Tone.getContext().decodeAudioData(await blob.arrayBuffer());
-    let buf = new Tone.ToneAudioBuffer(raw);
-    if (buf.duration > MAX_REC_SEC) buf = buf.slice(0, MAX_REC_SEC);
+    const buf = new Tone.ToneAudioBuffer(prepareRecording(raw));
     const t = tracks[r];
     t.player.buffer = buf;
     t.hasSound = true;
@@ -209,6 +217,37 @@ async function stopMicRecording() {
     console.warn(err);
   }
   micBusy = false;
+}
+
+// Surov signal mikrofona je na telefonih zelo tih (Tone.js izklopi obdelavo zvoka).
+// Zato posnetek: 1) odreže tišino na začetku, da zvok zaigra točno na korak,
+// 2) skrajša na 5 s, 3) ojača tako, da je vrh pri 0,95 (največ 40×, da ne ojačamo samega šuma).
+function prepareRecording(raw) {
+  const sr = raw.sampleRate;
+  const chans = [...Array(raw.numberOfChannels).keys()].map((c) => raw.getChannelData(c));
+  let peak = 0;
+  for (const d of chans) for (const v of d) peak = Math.max(peak, Math.abs(v));
+  if (peak < 0.002) toast("Skoraj nič se ne sliši – govori bližje telefonu");
+
+  let start = 0;
+  if (peak > 0) {
+    const thr = peak * 0.1;
+    let first = raw.length;
+    for (const d of chans) {
+      for (let i = 0; i < first; i++) if (Math.abs(d[i]) > thr) { first = i; break; }
+    }
+    start = Math.max(0, first - Math.round(sr * 0.01)); // 10 ms pred začetkom zvoka
+    if (start >= raw.length) start = 0;
+  }
+  const len = Math.max(1, Math.min(raw.length - start, Math.round(MAX_REC_SEC * sr)));
+  const gain = peak > 0 ? Math.min(0.95 / peak, 40) : 1;
+
+  const out = Tone.getContext().createBuffer(chans.length, len, sr);
+  chans.forEach((d, c) => {
+    const o = out.getChannelData(c);
+    for (let i = 0; i < len; i++) o[i] = d[start + i] * gain;
+  });
+  return out;
 }
 
 // Tap na prazen lik = snemaj / ustavi. Tap na posnet lik = izberi + predvajaj.
@@ -393,7 +432,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 
 // Za preizkus brez mikrofona: window.__rhythm.loadTestTone(0)
 window.__rhythm = {
-  tracks, transport,
+  tracks, transport, prepareRecording,
   async loadTestTone(r, freq = 440 + r * 220) {
     const buf = await Tone.Offline(() => {
       const o = new Tone.Oscillator(freq, "triangle").toDestination();
