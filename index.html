@@ -2,8 +2,8 @@
 <html lang="sl">
 <head>
   <meta charset="utf-8">
-  <!-- Dizajn je narisan na 320 px; brskalnik na telefonu ga raztegne na celo širino. -->
-  <meta name="viewport" content="width=320, user-scalable=no, viewport-fit=cover">
+  <!-- Dizajn je narisan na 320 × 603 px; app.js ga poveča, da zapolni zaslon telefona ali iPada. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#f200ff">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
 
   <!-- Knjižnice s spleta -->
   <!-- Tone.js: zvočni pogon (mikrofon, predvajanje, filter, takt, snemanje izhoda) -->
@@ -65,6 +65,12 @@
       width="216" height="23" knobwidth="23" knobheight="23" ditchlength="193"
       src="img/slider-line.svg" knobsrc="img/slider-knob.svg" tooltip=""></webaudio-slider>
 
+    <!-- Hitrost izbranega zvoka: rdeč = ni izbran, črn = izbran -->
+    <button class="div-btn" data-div="1" style="left:178px" aria-label="Hitrost 1/1">1/1</button>
+    <button class="div-btn" data-div="2" style="left:213px" aria-label="Hitrost 1/2">1/2</button>
+    <button class="div-btn" data-div="4" style="left:248px" aria-label="Hitrost 1/4">1/4</button>
+    <button class="div-btn" data-div="8" style="left:283px" aria-label="Hitrost 1/8">1/8</button>
+
     <!-- Tri vrstice po 8 korakov (ustvari app.js) -->
     <div id="grid"></div>
 
@@ -104,6 +110,6 @@
     <p id="toast" role="status"></p>
   </main>
 
-  <script type="module" src="app.js?v=6"></script>
+  <script type="module" src="app.js?v=7"></script>
 </body>
 </html>

@@ -198,8 +198,9 @@ tracks.forEach((t, r) => {
 
 function movePlayhead(r, step) {
   const ph = tracks[r].els.playhead;
+  // rdeča pikica na sredini sivega krogca (nad vrsticami so gumbi za hitrost)
   ph.style.left = GRID.left + step * GRID.colGap + 7 + "px";
-  ph.style.top = GRID.rowTops[r] - 16 + "px";
+  ph.style.top = GRID.rowTops[r] + 7 + "px";
 }
 
 function refreshRows() {
@@ -387,6 +388,7 @@ function select(r) {
   bpmSlider.setValue(t.bpm, false);
   bpmInput.value = t.bpm;
   fxEls.forEach((el) => el.classList.toggle("on", !!t.on[el.dataset.fx]));
+  divEls.forEach((el) => el.classList.toggle("on", +el.dataset.div === t.div));
 }
 
 function applyPitch(t) {
@@ -429,6 +431,19 @@ filterKnob.addEventListener("change", needsSound);
       k.setValue(0, true);
     }
     last = now;
+  });
+});
+
+// ---------------- Hitrost 1/1 … 1/8 ----------------
+// Velja za izbran zvok; izbran gumb je črn.
+const divEls = [...document.querySelectorAll(".div-btn")];
+divEls.forEach((el) => {
+  el.addEventListener("click", () => {
+    const t = tracks[selected];
+    t.div = +el.dataset.div;
+    divEls.forEach((b) => b.classList.toggle("on", b === el));
+    updateLoop(t);
+    needsSound();
   });
 });
 
@@ -601,6 +616,7 @@ $("reset").addEventListener("click", () => {
     t.steps.fill(true);
     t.els.steps.forEach((el) => el.classList.remove("off"));
     t.octave = 0;
+    t.div = 4;
     t.pitch = 0;
     t.filter = 0;
     applyPitch(t);
@@ -718,7 +734,29 @@ function tickTimers() {
   requestAnimationFrame(loop);
 }
 
+select(0);
 refreshRows();
+
+// ---------------- Velikost zaslona (telefon, iPad) ----------------
+// Dizajn 320 × 603 povečamo, kolikor dopušča zaslon (po širini ali višini), in ga sredinimo.
+// Drsniki in gumbi merijo pot prsta v zaslonskih pikah, zato jim občutljivost
+// zmanjšamo za isti faktor – ročaj tako ostane pod prstom.
+const appEl = $("app");
+const draggables = [bpmSlider, pitchKnob, filterKnob, ...tracks.map((t) => t.els.vol)];
+draggables.forEach((el) => { el.dataset.baseSens = el.getAttribute("sensitivity") || 1; });
+
+function fitToScreen() {
+  const vv = window.visualViewport;
+  const w = vv ? vv.width : innerWidth;
+  const h = vv ? vv.height : innerHeight;
+  const s = Math.max(0.5, Math.min(w / 320, h / 603));
+  appEl.style.transform = `scale(${s})`;
+  draggables.forEach((el) => { el.sensitivity = el.dataset.baseSens / s; });
+}
+fitToScreen();
+addEventListener("resize", fitToScreen);
+addEventListener("orientationchange", () => setTimeout(fitToScreen, 300));
+if (window.visualViewport) visualViewport.addEventListener("resize", fitToScreen);
 
 // ---------------- PWA ----------------
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
@@ -727,7 +765,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 
 // Za preizkus brez mikrofona: window.__rhythm.loadTestTone(0)
 window.__rhythm = {
-  tracks, transport, prepareRecording, playNote,
+  tracks, transport, prepareRecording, playNote, fitToScreen,
   async loadTestTone(r, freq = 440 + r * 220) {
     const buf = await Tone.Offline(() => {
       const o = new Tone.Oscillator(freq, "triangle").toDestination();
