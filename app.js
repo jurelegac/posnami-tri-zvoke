@@ -5,14 +5,14 @@ import toWav from "https://esm.sh/audiobuffer-to-wav@1.0.0";
 const Tone = window.Tone;
 
 // ---------------- Nastavitve ----------------
-const MAX_REC_SEC = 5;          // najdaljši posnetek zvoka
+const MAX_REC_SEC = 3;          // najdaljši posnetek zvoka
 const STEPS = 8;                // krogcev v vrstici
-const DIVISIONS = [1, 2, 4, 8]; // 1/1, 1/2, 1/4, 1/8
 const LONG_PRESS_MS = 600;      // dolg pritisk na lik = posnemi znova
-const GRID = { left: 26, colGap: 35, rowTops: [243, 286, 329] }; // iz Figme
+const GRID = { left: 38, colGap: 35, rowTops: [243, 286, 329] }; // iz Figme
 const DEFAULT_BPM = 30;
 const MIN_BPM = 30, MAX_BPM = 240;
-const DEFAULT_VOL = 0.83;       // ročaj v Figmi je malo pod vrhom
+const DEFAULT_VOL = 1;          // ročaj v Figmi je čisto zgoraj = polna glasnost
+const OCTAVES = 3;              // oktava zvoka: od C1 (−3) do C7 (+3), začne pri C4
 const MIDI_ROOT = 60;           // tipka C4 zaigra zvok v originalni višini
 const EFFECTS = ["odmev", "dvorana", "robot", "vesolje", "nazaj", "posast"];
 
@@ -31,14 +31,15 @@ const tracks = [0, 1, 2].map(() => {
 
   // Efekti so vedno povezani; vklop/izklop = mešanje "wet" 0 ↔ 1 (brez prekinitev zvoka).
   const fx = {
-    posast: new Tone.Distortion({ distortion: 0.9, wet: 0 }),
-    robot: new Tone.BitCrusher({ bits: 4, wet: 0 }),
+    posast: makeMonster(),
+    robot: makeRobot(),
     vesolje: new Tone.Phaser({ frequency: 0.6, octaves: 4, baseFrequency: 300, wet: 0 }),
     odmev: new Tone.FeedbackDelay({ delayTime: 0.25, feedback: 0.45, wet: 0 }),
     dvorana: new Tone.Reverb({ decay: 3.5, preDelay: 0.02, wet: 0 }),
   };
   const vol = new Tone.Gain(volGain(DEFAULT_VOL)); // glasnost kanala (drsnik levo od vrstice)
-  player.chain(hp, lp, fx.posast, fx.robot, fx.vesolje, fx.odmev, fx.dvorana, vol, master);
+  const chain = [player, hp, lp, fx.posast, fx.robot, fx.vesolje, fx.odmev, fx.dvorana, vol, master];
+  chain.slice(1).forEach((n, i) => chain[i].connect(n.input ?? n));
   return {
     player, hp, lp, fx, vol,
     volume: DEFAULT_VOL,            // 0 … 1, položaj drsnika
@@ -49,6 +50,7 @@ const tracks = [0, 1, 2].map(() => {
     steps: Array(STEPS).fill(true), // v dizajnu so vsi krogci sivi = vklopljeni
     div: 4,                         // privzeto 1/4
     pitch: 0,                       // poltoni, -12 … +12
+    octave: 0,                      // 0 = C4, +1 = C5, -1 = C3 …
     filter: 0,                      // -1 (lowpass) … 0 (brez) … +1 (highpass)
     els: {},
   };
@@ -88,7 +90,35 @@ function toast(msg) {
 // Drsnik 0 … 1 → ojačanje. Kvadrat, da se tišanje sliši enakomerno;
 // privzeti položaj (0,83) = polna glasnost, čisto zgoraj = malo glasneje (+3 dB).
 function volGain(v) {
-  return Math.pow(v / DEFAULT_VOL, 2);
+  return v * v;
+}
+
+// Efekt z vklopom: suh signal gre mimo, obdelan skozi verigo; "wet" (0 … 1) ju meša.
+function makeSwitchable(chainNodes) {
+  const input = new Tone.Gain();
+  const mix = new Tone.CrossFade(0);
+  input.connect(mix.a);
+  input.chain(...chainNodes, mix.b);
+  return { input, output: mix, wet: mix.fade, connect: (n) => mix.connect(n) };
+}
+
+// Robot: obročna modulacija (glas × sinus 50 Hz, kot pri filmskih robotih)
+// + kratek odmev z resonanco, ki da kovinski, "pločevinast" zven.
+function makeRobot() {
+  const ring = new Tone.Gain(0);
+  new Tone.Oscillator(50, "sine").start().connect(ring.gain);
+  const comb = new Tone.FeedbackCombFilter({ delayTime: 0.011, resonance: 0.55 });
+  const boost = new Tone.Gain(1.6);
+  return makeSwitchable([ring, comb, boost]);
+}
+
+// Pošast: glas za 9 poltonov nižje, rahlo popačen, s poudarjenimi nizkimi toni.
+function makeMonster() {
+  const shift = new Tone.PitchShift({ pitch: -9, windowSize: 0.09 });
+  const growl = new Tone.Distortion({ distortion: 0.35, oversample: "2x" });
+  const bass = new Tone.EQ3({ low: 6, mid: 0, high: -8 });
+  const tone = new Tone.Filter({ type: "lowpass", frequency: 2800 });
+  return makeSwitchable([shift, growl, bass, tone]);
 }
 
 function fmt(ms) {
@@ -162,18 +192,6 @@ tracks.forEach((t, r) => {
   grid.appendChild(ph);
   t.els.playhead = ph;
 
-  const d = document.createElement("button");
-  d.className = "division";
-  d.style.top = top + "px";
-  d.setAttribute("aria-label", `Hitrost zvoka ${r + 1}`);
-  d.addEventListener("click", () => {
-    t.div = DIVISIONS[(DIVISIONS.indexOf(t.div) + 1) % DIVISIONS.length];
-    d.textContent = "1/" + t.div;
-    updateLoop(t);
-  });
-  d.textContent = "1/" + t.div;
-  grid.appendChild(d);
-  t.els.div = d;
 
   movePlayhead(r, 0);
 });
@@ -286,7 +304,7 @@ async function stopMicRecording() {
 
 // Surov signal mikrofona je na telefonih zelo tih (Tone.js izklopi obdelavo zvoka).
 // Zato posnetek: 1) odreže tišino na začetku (da zvok zaigra točno na korak) in na koncu,
-// 2) skrajša na 5 s, 3) ojača tako, da je vrh pri 0,95 (največ 40×, da ne ojačamo samega šuma).
+// 2) skrajša na 3 s, 3) ojača tako, da je vrh pri 0,95 (največ 40×, da ne ojačamo samega šuma).
 function prepareRecording(raw) {
   const sr = raw.sampleRate;
   const chans = [...Array(raw.numberOfChannels).keys()].map((c) => raw.getChannelData(c));
@@ -373,7 +391,7 @@ function select(r) {
 
 function applyPitch(t) {
   // Višji ton = hitrejše predvajanje (kot pri gramofonu) – za otroke najbolj zabavno.
-  t.player.playbackRate = Math.pow(2, t.pitch / 12);
+  t.player.playbackRate = Math.pow(2, (t.pitch + 12 * t.octave) / 12);
 }
 
 function applyFilter(t) {
@@ -411,6 +429,30 @@ filterKnob.addEventListener("change", needsSound);
       k.setValue(0, true);
     }
     last = now;
+  });
+});
+
+// ---------------- Oktave ----------------
+// − in + nad likom premakneta zvok za oktavo (velja za ritem in za MIDI tipke).
+const NAMES = ["krog", "trikotnik", "kvadrat"];
+document.querySelectorAll(".oct").forEach((b) => {
+  b.addEventListener("click", () => {
+    const r = +b.dataset.track;
+    const t = tracks[r];
+    const o = Math.max(-OCTAVES, Math.min(OCTAVES, t.octave + +b.dataset.dir));
+    if (o === t.octave) {
+      toast(o > 0 ? "Višje ne gre (C7)" : "Nižje ne gre (C1)");
+      return;
+    }
+    t.octave = o;
+    applyPitch(t);
+    if (t.hasSound) {
+      select(r);
+      playAt(t);
+      toast(`${NAMES[r]}: C${4 + o}`);
+    } else {
+      toast(`${NAMES[r]}: C${4 + o} – najprej posnemi zvok`);
+    }
   });
 });
 
@@ -535,7 +577,7 @@ function download(blob, name) {
 }
 
 // ---------------- Reset: vse na začetek ----------------
-// Pobriše posnete zvoke, vklopi vse korake, hitrosti na 1/4, bpm na 30,
+// Pobriše posnete zvoke, vklopi vse korake, oktave na C4, bpm na 30,
 // pitch in filter na sredino, izklopi efekte in prekine snemanje (brez shranjevanja).
 $("reset").addEventListener("click", () => {
   resetGen++;
@@ -558,8 +600,7 @@ $("reset").addEventListener("click", () => {
     t.hasSound = false;
     t.steps.fill(true);
     t.els.steps.forEach((el) => el.classList.remove("off"));
-    t.div = 4;
-    t.els.div.textContent = "1/4";
+    t.octave = 0;
     t.pitch = 0;
     t.filter = 0;
     applyPitch(t);
@@ -616,7 +657,7 @@ function playNote(note, velocity) {
   const g = new Tone.Gain(0.25 + 0.75 * velocity).connect(t.hp);
   const src = new Tone.ToneBufferSource({
     url: t.player.buffer, // že obrnjen, če je vklopljen efekt "nazaj"
-    playbackRate: Math.pow(2, (t.pitch + note - MIDI_ROOT) / 12),
+    playbackRate: Math.pow(2, (t.pitch + 12 * t.octave + note - MIDI_ROOT) / 12),
     fadeIn: 0.003,
     fadeOut: 0.02,
   }).connect(g);

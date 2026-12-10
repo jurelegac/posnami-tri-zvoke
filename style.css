@@ -57,7 +57,7 @@ button:focus { outline: none; }
   white-space: nowrap;
 }
 
-.title  { left: 0; width: 320px; text-align: center; top: 27px; }
+.title  { left: 0; width: 320px; text-align: center; top: 12px; }
 .timer  { left: 0; width: 320px; text-align: center; font-variant-numeric: tabular-nums; }
 #recTimer { top: 166px; }
 #mixTimer { top: 562px; }
@@ -102,6 +102,18 @@ button:focus { outline: none; }
 
 @keyframes blink { to { opacity: .35; } }
 
+/* ---------- Oktave (− +) ---------- */
+.oct {
+  top: 36px;
+  width: 12px;
+  height: 24px;
+  font: 20px/24px "Inter", system-ui, sans-serif;
+  color: var(--white);
+  text-align: left;
+}
+.oct::before { content: ""; position: absolute; inset: -6px -10px -4px -10px; } /* večja površina za prst */
+.oct:active { transform: scale(.85); }
+
 /* ---------- BPM drsnik ---------- */
 #bpm {
   position: absolute;
@@ -143,27 +155,14 @@ button:focus { outline: none; }
   pointer-events: none;
 }
 
-.division {
-  position: absolute;
-  left: 296px;
-  width: 24px;
-  height: 43px;
-  margin-top: -10px;
-  font-size: 10px;
-  color: var(--white);
-  text-align: center;
-  line-height: 43px;
-  pointer-events: auto;
-  opacity: .85;
-}
 .playhead.dim { opacity: .45; }
 
 /* Drsnik glasnosti levo od vrstice: črta 23 px, siv ročaj 17 × 5.
    Odmik (padding) poveča površino za prst, risba ostane na mestu iz Figme. */
 .vol {
   position: absolute;
-  left: 0;
-  padding: 8px 2px 8px 5px;
+  left: 4px;               /* risba: črta x 17, ročaj 9 … 26 */
+  padding: 8px 6px 8px 5px;
   margin-top: -8px;
   pointer-events: auto;
 }

@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
 
   <!-- Knjižnice s spleta -->
   <!-- Tone.js: zvočni pogon (mikrofon, predvajanje, filter, takt, snemanje izhoda) -->
@@ -47,6 +47,14 @@
         <rect class="rec" x="23" y="23" width="27" height="27"/>
       </svg>
     </button>
+
+    <!-- Oktava vsakega zvoka: − dol, + gor (začne pri C4) -->
+    <button class="oct" data-track="0" data-dir="-1" style="left:32px"  aria-label="Zvok 1 oktavo nižje">-</button>
+    <button class="oct" data-track="0" data-dir="1"  style="left:71px"  aria-label="Zvok 1 oktavo višje">+</button>
+    <button class="oct" data-track="1" data-dir="-1" style="left:130px" aria-label="Zvok 2 oktavo nižje">-</button>
+    <button class="oct" data-track="1" data-dir="1"  style="left:169px" aria-label="Zvok 2 oktavo višje">+</button>
+    <button class="oct" data-track="2" data-dir="-1" style="left:229px" aria-label="Zvok 3 oktavo nižje">-</button>
+    <button class="oct" data-track="2" data-dir="1"  style="left:268px" aria-label="Zvok 3 oktavo višje">+</button>
 
     <p class="label timer" id="recTimer">00:00:00</p>
 
@@ -96,6 +104,6 @@
     <p id="toast" role="status"></p>
   </main>
 
-  <script type="module" src="app.js?v=5"></script>
+  <script type="module" src="app.js?v=6"></script>
 </body>
 </html>
