@@ -41,6 +41,9 @@ const EFFECTS = ["odmev", "dvorana", "robot", "vesolje", "nazaj", "posast"];
 
 // ================= Master in skupna dvorana =================
 const transport = Tone.getTransport();
+// Sekvencer načrtuje 200 ms vnaprej (kot medpomnilnik v Abletonu): kratki zastoji telefona
+// (odpiranje mikrofona, obdelava posnetka) ne zamaknejo ritma. Dotiki in MIDI igrajo takoj.
+Tone.getContext().lookAhead = 0.2;
 // Limiter ujame glasnost, mehki clipper za njim še hitre vrhove, ki jih limiter ne ujame.
 // Rezultat nikoli ne preseže 0 dBFS – tudi v izvoženem WAV.
 const clipper = new Tone.WaveShaper((x) => {
@@ -252,12 +255,33 @@ tracks.forEach((t) => {
   t.loop = new Tone.Loop((time) => {
     const s = t.step;
     t.step = (s + 1) % STEPS;
-    const play = !!t.fwd && t.steps[s] && !(micRec && micRec.track === t.r);
+    if (t.pending) swapSound(t, time);   // kvantizirano: nov zvok nastopi točno na korak
+    const play = !!t.fwd && t.steps[s];
     if (play) trigger(t, time, { duration: stepSeconds(t) * 0.98 });
     Tone.getDraw().schedule(() => showStep(t, s, play), time);
   }, stepSeconds(t)).start(0);
   updateTiming(t);
 });
+
+// Zamenjava zvoka (kot "launch quantization" v Abletonu): nov posnetek čaka na naslednji
+// korak kanala. Glasovi, ki že zvenijo, se izzvenijo s starim zvokom – brez reza in klika.
+function swapSound(t, time) {
+  const bufs = t.pending;
+  t.pending = null;
+  t.fwd = bufs.fwd;
+  t.rev = bufs.rev;
+  Tone.getDraw().schedule(() => {
+    shapeEls[t.r].classList.add("has-sound");
+    refreshRows();
+  }, time);
+}
+
+function queueSound(r, bufs) {
+  const t = tracks[r];
+  t.pending = bufs;
+  // ritem stoji (stop ali še ni zagnan) → takoj
+  if (transport.state !== "started") swapSound(t, Tone.immediate());
+}
 
 // ================= Snemanje brez izgub (AudioWorklet) =================
 // Mikrofon in izvoz ritma snemamo kot surove vzorce – brez stiskanja (opus/aac), ki ga
@@ -345,7 +369,26 @@ function setAudioSession(type) {
 let micRec = null;   // { track, t0, timeout } med snemanjem zvoka
 let micBusy = false; // med odpiranjem mikrofona ali obdelavo posnetka
 let mixRec = null;   // { t0 } med snemanjem ritma
-let mic = null;
+let mic = null;      // { stream, src } – odprt samo med snemanjem
+
+// Surov mikrofon brez glasovne obdelave: brez odpravljanja odmeva, šumov in samodejne
+// glasnosti. Glasovna obdelava v telefonu namreč utiša predvajanje (ducking) – ritem
+// mora med snemanjem igrati enako glasno.
+async function openMic() {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+  });
+  const src = Tone.getContext().rawContext.createMediaStreamSource(stream);
+  src.connect(micTap.node);            // mikrofon NI povezan na zvočnike
+  mic = { stream, src };
+}
+
+function closeMic() {
+  if (!mic) return;
+  mic.src.disconnect();
+  mic.stream.getTracks().forEach((tr) => tr.stop());
+  mic = null;
+}
 let resetGen = 0;    // poveča se ob resetu; nedokončana snemanja se nato zavržejo
 let stopped = false; // gumb stop: ritem stoji, dokler ga ne pritisneš znova
 
@@ -436,20 +479,17 @@ async function startMicRecording(r) {
   try {
     await ensureAudio();
     await loadTaps();
-    if (!mic) {
-      mic = new Tone.UserMedia();
-      mic.connect(micTap.node);          // mikrofon NI povezan na zvočnike (brez odmeva)
-    }
     setAudioSession("play-and-record");
-    if (mic.state !== "started") await mic.open();
+    if (!mic) await openMic();
   } catch (err) {
+    closeMic();
     micBusy = false;
     setAudioSession("playback");
     toast("Dovoli dostop do mikrofona");
     console.warn(err);
     return;
   }
-  stopAll(tracks[r]);
+  // star zvok igra naprej, dokler ga nov ne zamenja – glasba ne zastane
   micTap.start();
   micRec = { track: r, t0: performance.now(), timeout: setTimeout(stopMicRecording, MAX_REC_SEC * 1000) };
   micBusy = false;
@@ -469,17 +509,13 @@ async function stopMicRecording() {
   const gen = resetGen;
   try {
     const [data] = await micTap.stop();
-    mic.close();                         // zapri mikrofon, da telefon predvaja na zvočnik
+    closeMic();                          // zapri mikrofon, da telefon predvaja na zvočnik
     setAudioSession("playback");
     if (gen !== resetGen) return;
     const bufs = prepareRecording(data, Tone.getContext().sampleRate);
     if (!bufs) { toast("Posnetek je prekratek"); return; }
-    const t = tracks[r];
-    t.fwd = bufs.fwd;
-    t.rev = bufs.rev;
-    shapeEls[r].classList.add("has-sound");
+    queueSound(r, bufs);
     select(r);
-    refreshRows();
   } catch (err) {
     toast("Snemanje ni uspelo");
     console.warn(err);
@@ -846,9 +882,9 @@ $("reset").addEventListener("click", () => {
     clearTimeout(micRec.timeout);
     micRec = null;
     micTap.stop();
-    mic.close();
     setAudioSession("playback");
   }
+  closeMic();
   if (mixRec) {
     mixRec = null;
     mixTap.stop();
@@ -858,7 +894,7 @@ $("reset").addEventListener("click", () => {
 
   tracks.forEach((t, r) => {
     stopAll(t);
-    t.fwd = t.rev = null;
+    t.fwd = t.rev = t.pending = null;
     Object.assign(t, defaults());
     t.step = 0;
     t.els.steps.forEach((el) => el.classList.remove("off"));
@@ -923,7 +959,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 // Samo za preizkušanje (naslov s ?test): window.__rhythm.loadTestTone(0)
 if (new URLSearchParams(location.search).has("test")) {
   window.__rhythm = {
-    tracks, clipper, trigger, noteOn, noteOff, prepareRecording,
+    tracks, clipper, trigger, noteOn, noteOff, prepareRecording, queueSound,
     async loadTestTone(r, freq = 220 * (r + 1)) {
       const sr = Tone.getContext().sampleRate;
       const data = new Float32Array(Math.round(sr * 0.4));
