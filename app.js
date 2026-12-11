@@ -552,7 +552,7 @@ shapeEls.forEach((el, r) => {
   });
 });
 
-// Rdeča pikica = posnemi nov zvok, ki zamenja trenutnega. Ritem teče naprej,
+// Rdeč gumb nad - in + = posnemi nov zvok, ki zamenja trenutnega. Ritem teče naprej,
 // vse nastavitve (ADSR, filter, efekti, tempo, koraki …) ostanejo.
 const rerecEls = [...document.querySelectorAll(".rerec")];
 rerecEls.forEach((el, r) => {
