@@ -14,7 +14,6 @@ const Tone = window.Tone;
 const DESIGN = { w: 320, h: 755 };      // velikost okvirja v Figmi
 const MAX_REC_SEC = 3;                  // najdaljši posnetek
 const STEPS = 8;
-const LONG_PRESS_MS = 600;              // dolg pritisk na lik = posnemi znova
 const BPM = { min: 30, max: 240, def: 30 };
 const DEFAULT_DIV = 4;                  // 1/4
 const OCTAVES = 3;                      // C1 … C7, začne pri C4
@@ -49,7 +48,9 @@ const clipper = new Tone.WaveShaper((x) => {
   return a <= knee ? x : Math.sign(x) * (knee + (1 - knee) * Math.tanh((a - knee) / (1 - knee)));
 }, 4096).toDestination();
 const limiter = new Tone.Limiter(-1).connect(clipper);
-const masterBus = new Tone.Gain(0.8).connect(limiter);          // rezerva za tri hkratne zvoke
+// "gate" ob stopu utiša tudi repke odmevov; masterBus ima rezervo za tri hkratne zvoke
+const gate = new Tone.Gain(1).connect(limiter);
+const masterBus = new Tone.Gain(0.8).connect(gate);
 const reverb = new Tone.Reverb({ decay: 3.2, preDelay: 0.025, wet: 1 }).connect(masterBus);
 const reverbIn = new Tone.Filter(220, "highpass").connect(reverb); // brez blata v nizkih tonih
 
@@ -106,14 +107,18 @@ function makeFeedback() {
   sat.connect(loop);
   loop.connect(delay);                                     // zanka
   sat.connect(output);
+  let amount = 0, muted = false;
+  const apply = () => {
+    const a = muted ? 0 : amount;
+    send.gain.rampTo(Math.min(1, a * 1.4), 0.05);
+    loop.gain.rampTo(0.92 * Math.sqrt(a), 0.05);           // pri 100 % dolgo, a vedno ugasne
+  };
   return {
     input,
     delay,
     connect: (n) => output.connect(n),
-    set(amount) {
-      send.gain.rampTo(Math.min(1, amount * 1.4), 0.05);
-      loop.gain.rampTo(0.92 * Math.sqrt(amount), 0.05);   // pri 100 % dolgo, a vedno ugasne
-    },
+    set(v) { amount = v; apply(); },
+    mute(m) { muted = m; apply(); },                       // stop: zanka se izprazni
   };
 }
 
@@ -342,11 +347,12 @@ let micBusy = false; // med odpiranjem mikrofona ali obdelavo posnetka
 let mixRec = null;   // { t0 } med snemanjem ritma
 let mic = null;
 let resetGen = 0;    // poveča se ob resetu; nedokončana snemanja se nato zavržejo
+let stopped = false; // gumb stop: ritem stoji, dokler ga ne pritisneš znova
 
 async function ensureAudio() {
   if (!micRec && !micBusy) setAudioSession("playback");
   if (Tone.getContext().state !== "running") await Tone.start();
-  if (transport.state !== "started") transport.start("+0.05");
+  if (!stopped && transport.state !== "started") transport.start("+0.05");
 }
 
 document.addEventListener("pointerdown", () => { ensureAudio(); enableMidi(); }, { capture: true });
@@ -448,6 +454,7 @@ async function startMicRecording(r) {
   micRec = { track: r, t0: performance.now(), timeout: setTimeout(stopMicRecording, MAX_REC_SEC * 1000) };
   micBusy = false;
   shapeEls[r].classList.add("recording");
+  rerecEls[r].classList.add("recording");
   tickTimers();
 }
 
@@ -458,6 +465,7 @@ async function stopMicRecording() {
   micRec = null;
   micBusy = true;
   shapeEls[r].classList.remove("recording");
+  rerecEls[r].classList.remove("recording");
   const gen = resetGen;
   try {
     const [data] = await micTap.stop();
@@ -525,32 +533,33 @@ function prepareRecording(data, sr) {
   return { fwd: new Tone.ToneAudioBuffer(fwd), rev: new Tone.ToneAudioBuffer(rev) };
 }
 
-// Tap na prazen lik = snemaj / ustavi. Tap na posnet lik = izberi + predvajaj.
-// Dolg pritisk na posnet lik = posnemi znova.
+// Med snemanjem: tap na isti lik ali njegovo rdečo pikico ustavi snemanje.
+function toggleRecording(r) {
+  if (micRec) {
+    if (micRec.track === r) stopMicRecording();
+    else toast("Najprej ustavi trenutno snemanje");
+    return true;
+  }
+  return micBusy;
+}
+
+// Tap na prazen lik = snemaj. Tap na posnet lik = izberi + predvajaj.
 shapeEls.forEach((el, r) => {
-  let pressTimer = null;
-  let longPressed = false;
-  el.addEventListener("pointerdown", () => {
-    longPressed = false;
-    clearTimeout(pressTimer);
-    if (tracks[r].fwd && !micRec) {
-      pressTimer = setTimeout(() => { longPressed = true; startMicRecording(r); }, LONG_PRESS_MS);
-    }
-  });
-  const cancel = () => clearTimeout(pressTimer);
-  el.addEventListener("pointerleave", cancel);
-  el.addEventListener("pointercancel", cancel);
-  el.addEventListener("pointerup", () => {
-    clearTimeout(pressTimer);
-    if (longPressed) return;
-    if (micRec) {
-      if (micRec.track === r) stopMicRecording();
-      else toast("Najprej ustavi trenutno snemanje");
-      return;
-    }
-    if (micBusy) return;
+  el.addEventListener("click", () => {
+    if (toggleRecording(r)) return;
     if (!tracks[r].fwd) startMicRecording(r);
     else { select(r); preview(tracks[r]); }
+  });
+});
+
+// Rdeča pikica = posnemi nov zvok, ki zamenja trenutnega. Ritem teče naprej,
+// vse nastavitve (ADSR, filter, efekti, tempo, koraki …) ostanejo.
+const rerecEls = [...document.querySelectorAll(".rerec")];
+rerecEls.forEach((el, r) => {
+  el.addEventListener("click", () => {
+    if (toggleRecording(r)) return;
+    select(r);
+    startMicRecording(r);
   });
 });
 
@@ -784,6 +793,51 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
+// ================= Stop =================
+// Ustavi ritem, vse glasove in repke odmevov (feedback, odmev, dvorana).
+// Ponoven pritisk nadaljuje od začetka vrstice.
+const stopBtn = $("stop");
+let unmuteTimer = null;
+
+function stopPlayback() {
+  stopped = true;
+  transport.stop();
+  gate.gain.rampTo(0, 0.08);
+  tracks.forEach((t) => {
+    stopAll(t);
+    t.feedback.mute(true);
+    t.fx.odmev.feedback.rampTo(0, 0.05);
+    t.step = 0;
+    movePlayhead(t, 0);
+  });
+  // ko se zanke izpraznijo, je izhod spet odprt (MIDI tipke igrajo tudi med stopom)
+  clearTimeout(unmuteTimer);
+  unmuteTimer = setTimeout(openGate, 2200);
+  stopBtn.classList.add("on");
+}
+
+function openGate() {
+  clearTimeout(unmuteTimer);
+  tracks.forEach((t) => {
+    t.feedback.mute(false);
+    t.fx.odmev.feedback.rampTo(0.38, 0.05);
+  });
+  gate.gain.rampTo(1, 0.03);
+}
+
+function startPlayback() {
+  stopped = false;
+  openGate();
+  tracks.forEach((t) => { t.step = 0; });
+  if (transport.state !== "started") transport.start("+0.05");
+  stopBtn.classList.remove("on");
+}
+
+stopBtn.addEventListener("click", () => {
+  if (!stopped) { stopPlayback(); toast("Ustavljeno – stop še enkrat za nadaljevanje"); }
+  else { startPlayback(); toast("Igra naprej"); }
+});
+
 // ================= Reset =================
 // Pobriše posnetke in vrne vse nastavitve vseh treh zvokov na začetek; prekine snemanje.
 $("reset").addEventListener("click", () => {
@@ -814,8 +868,10 @@ $("reset").addEventListener("click", () => {
     EFFECTS.forEach((name) => applyEffect(t, name));
     updateTiming(t);
     shapeEls[r].classList.remove("recording", "has-sound", "selected");
+    rerecEls[r].classList.remove("recording");
     movePlayhead(t, 0);
   });
+  startPlayback();                       // po resetu začne znova (prazno)
   select(0);
   recTimer.textContent = mixTimer.textContent = "00:00:00";
   refreshRows();

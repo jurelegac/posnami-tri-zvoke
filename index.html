@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
 
   <!-- Tone.js: zvočni pogon (vzorčevalnik, ovojnica, filtri, efekti, takt) -->
   <script src="https://unpkg.com/tone@15.1.22/build/Tone.js"></script>
@@ -23,8 +23,6 @@
 </head>
 <body>
   <main id="app" aria-label="Ustvarjalec ritmov">
-    <p class="label title">POSNAMI TRI ZVOKE</p>
-
     <!-- Oktava vsakega zvoka: - dol, + gor (začne pri C4) -->
     <button class="oct" data-track="0" data-dir="-1" style="left:32px"  aria-label="Zvok 1 oktavo nižje">-</button>
     <button class="oct" data-track="0" data-dir="1"  style="left:71px"  aria-label="Zvok 1 oktavo višje">+</button>
@@ -32,6 +30,11 @@
     <button class="oct" data-track="1" data-dir="1"  style="left:169px" aria-label="Zvok 2 oktavo višje">+</button>
     <button class="oct" data-track="2" data-dir="-1" style="left:229px" aria-label="Zvok 3 oktavo nižje">-</button>
     <button class="oct" data-track="2" data-dir="1"  style="left:268px" aria-label="Zvok 3 oktavo višje">+</button>
+
+    <!-- Rdeča pikica: posnemi nov zvok namesto trenutnega (nastavitve ostanejo) -->
+    <button class="rerec" style="left:52px"  aria-label="Zvok 1 posnemi znova"></button>
+    <button class="rerec" style="left:152px" aria-label="Zvok 2 posnemi znova"></button>
+    <button class="rerec" style="left:249px" aria-label="Zvok 3 posnemi znova"></button>
 
     <!-- Trije gumbi za snemanje: krog, trikotnik, kvadrat -->
     <button class="shape" id="shape0" aria-label="Zvok 1 (krog)">
@@ -95,9 +98,11 @@
     <div class="rule" style="top:627px"></div>
     <div class="rule vertical"></div>
 
-    <!-- Snemanje ritma v WAV in reset -->
+    <!-- Snemanje ritma v WAV, stop in reset -->
     <button id="mixRec" aria-label="Posnemi ritem v WAV"><span class="dot"></span></button>
     <p class="label" id="mixTimer">00:00:00</p>
+    <button id="stop" aria-label="Stop – ustavi vse"></button>
+    <p class="label" id="stopLabel">stop</p>
     <button id="reset" aria-label="Reset – pobriši vse"></button>
     <p class="label" id="resetLabel">reset</p>
 
@@ -116,6 +121,6 @@
     <p class="label fx-label" style="left:267px;top:719px">pošast</p>
   </main>
 
-  <script type="module" src="app.js?v=8"></script>
+  <script type="module" src="app.js?v=9"></script>
 </body>
 </html>

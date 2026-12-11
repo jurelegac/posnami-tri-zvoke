@@ -59,7 +59,6 @@ button:focus { outline: none; }
   white-space: nowrap;
 }
 
-.title { left: 0; width: 320px; text-align: center; top: 12px; }
 .timer { left: 0; width: 320px; text-align: center; font-variant-numeric: tabular-nums; }
 #recTimer { top: 149px; }
 
@@ -72,7 +71,13 @@ button:focus { outline: none; }
   color: var(--white);
   text-align: left;
 }
-.oct::before { content: ""; position: absolute; inset: -6px -10px -4px -10px; } /* večja površina za prst */
+.oct::before { content: ""; position: absolute; inset: -8px -6px -4px -6px; } /* večja površina za prst */
+
+/* rdeča pikica med - in +: posnemi znova; med snemanjem utripa */
+.rerec { top: 43px; width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
+.rerec::before { content: ""; position: absolute; inset: -9px -2px; }
+.rerec.recording { animation: blink 1s steps(2, start) infinite; }
+.rerec:active { transform: scale(.8); }
 .oct:active { transform: scale(.85); }
 
 /* ---------- Gumbi za snemanje zvokov ---------- */
@@ -188,7 +193,7 @@ button:focus { outline: none; }
 /* ---------- Snemanje ritma ---------- */
 #mixRec {
   left: 18px;
-  top: 638px;
+  top: 649px;
   width: 67px;
   height: 67px;
   border-radius: 50%;
@@ -209,7 +214,22 @@ button:focus { outline: none; }
 #mixTimer { left: 18px; width: 67px; top: 716px; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* ---------- Reset ---------- */
-#reset { left: 102px; top: 654px; width: 35px; height: 35px; }
+/* ---------- Stop ---------- */
+#stop { left: 102px; top: 643px; width: 35px; height: 33px; }
+#stop::before {             /* siv kvadratek 23 px, črn = ustavljeno */
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  width: 23px;
+  height: 23px;
+  background: var(--grey);
+}
+#stop.on::before { background: #000; }
+#stop:active::before { transform: scale(.9); }
+#stopLabel { left: 107px; top: 672px; pointer-events: none; }
+
+#reset { left: 102px; top: 687px; width: 35px; height: 29px; }
 #reset::before {
   content: "";
   position: absolute;
