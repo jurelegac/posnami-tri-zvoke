@@ -2,7 +2,7 @@
 <html lang="sl">
 <head>
   <meta charset="utf-8">
-  <!-- Dizajn je narisan na 320 × 603 px; app.js ga poveča, da zapolni zaslon telefona ali iPada. -->
+  <!-- Dizajn je narisan na 320 × 755 px; app.js ga poveča, da zapolni zaslon telefona ali iPada. -->
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#f200ff">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,41 +14,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
 
-  <!-- Knjižnice s spleta -->
-  <!-- Tone.js: zvočni pogon (mikrofon, predvajanje, filter, takt, snemanje izhoda) -->
+  <!-- Tone.js: zvočni pogon (vzorčevalnik, ovojnica, filtri, efekti, takt) -->
   <script src="https://unpkg.com/tone@15.1.22/build/Tone.js"></script>
-  <!-- webaudio-controls: vrtljiva gumba (pitch, filter) in drsnik (bpm) -->
+  <!-- webaudio-controls: vrtljivi gumbi in drsniki -->
   <script src="https://cdn.jsdelivr.net/gh/g200kg/webaudio-controls@282610abc14e0ab3c6273a0b977ae5d6677f426c/webaudio-controls.js"></script>
-  <!-- WEBMIDI.js: priklop MIDI naprave (klaviatura, npr. Arturia KeyStep) -->
-  <script src="https://cdn.jsdelivr.net/npm/webmidi@3.1.12/dist/iife/webmidi.iife.min.js"></script>
 </head>
 <body>
   <main id="app" aria-label="Ustvarjalec ritmov">
     <p class="label title">POSNAMI TRI ZVOKE</p>
 
-    <!-- Trije gumbi za snemanje: krog, trikotnik, kvadrat -->
-    <button class="shape" id="shape0" data-track="0" aria-label="Zvok 1 (krog)">
-      <svg viewBox="0 0 73 73" width="73" height="73">
-        <circle class="body" cx="36.5" cy="36.5" r="36.5"/>
-        <circle class="rec" cx="36.5" cy="59.5" r="11.5"/>
-      </svg>
-    </button>
-    <button class="shape" id="shape1" data-track="1" aria-label="Zvok 2 (trikotnik)">
-      <svg viewBox="0 0 98 98" width="98" height="98">
-        <path class="body" d="M49 0L91.4352 73.5H6.5648L49 0Z"/>
-        <path class="rec" d="M49 33L62.8564 57H35.1436L49 33Z"/>
-      </svg>
-    </button>
-    <button class="shape" id="shape2" data-track="2" aria-label="Zvok 3 (kvadrat)">
-      <svg viewBox="0 0 73 73" width="73" height="73">
-        <rect class="body" x="0" y="0" width="73" height="73"/>
-        <rect class="rec" x="23" y="23" width="27" height="27"/>
-      </svg>
-    </button>
-
-    <!-- Oktava vsakega zvoka: − dol, + gor (začne pri C4) -->
+    <!-- Oktava vsakega zvoka: - dol, + gor (začne pri C4) -->
     <button class="oct" data-track="0" data-dir="-1" style="left:32px"  aria-label="Zvok 1 oktavo nižje">-</button>
     <button class="oct" data-track="0" data-dir="1"  style="left:71px"  aria-label="Zvok 1 oktavo višje">+</button>
     <button class="oct" data-track="1" data-dir="-1" style="left:130px" aria-label="Zvok 2 oktavo nižje">-</button>
@@ -56,60 +33,89 @@
     <button class="oct" data-track="2" data-dir="-1" style="left:229px" aria-label="Zvok 3 oktavo nižje">-</button>
     <button class="oct" data-track="2" data-dir="1"  style="left:268px" aria-label="Zvok 3 oktavo višje">+</button>
 
-    <p class="label timer" id="recTimer">00:00:00</p>
+    <!-- Trije gumbi za snemanje: krog, trikotnik, kvadrat -->
+    <button class="shape" id="shape0" aria-label="Zvok 1 (krog)">
+      <svg viewBox="0 0 73 73" width="73" height="73">
+        <circle class="body" cx="36.5" cy="36.5" r="36.5"/>
+        <circle class="rec" cx="36.5" cy="59.5" r="11.5"/>
+      </svg>
+    </button>
+    <button class="shape" id="shape1" aria-label="Zvok 2 (trikotnik)">
+      <svg viewBox="0 0 98 98" width="98" height="98">
+        <path class="body" d="M49 0L91.4352 73.5H6.5648L49 0Z"/>
+        <path class="rec" d="M49 33L62.8564 57H35.1436L49 33Z"/>
+      </svg>
+    </button>
+    <button class="shape" id="shape2" aria-label="Zvok 3 (kvadrat)">
+      <svg viewBox="0 0 73 73" width="73" height="73">
+        <rect class="body" x="0" y="0" width="73" height="73"/>
+        <rect class="rec" x="23" y="23" width="27" height="27"/>
+      </svg>
+    </button>
 
-    <!-- Tap na število = ročni vpis bpm -->
+    <p class="label timer" id="recTimer">00:00:00</p>
+    <p id="toast" role="status"></p>
+
+    <!-- Tempo izbranega zvoka: drsnik ali vpis (tap na število) -->
     <label class="label" id="bpmLabel">bpm: <input id="bpmInput" type="text" inputmode="numeric"
       pattern="[0-9]*" maxlength="3" value="30" aria-label="Vpiši bpm"></label>
     <webaudio-slider id="bpm" min="30" max="240" step="1" value="30"
-      width="216" height="23" knobwidth="23" knobheight="23" ditchlength="193"
-      src="img/slider-line.svg" knobsrc="img/slider-knob.svg" tooltip=""></webaudio-slider>
+      width="229" height="23" knobwidth="23" knobheight="23" ditchlength="206"
+      src="img/bpm-line.svg" knobsrc="img/slider-knob.svg" tooltip=""></webaudio-slider>
 
     <!-- Hitrost izbranega zvoka: rdeč = ni izbran, črn = izbran -->
-    <button class="div-btn" data-div="1" style="left:178px" aria-label="Hitrost 1/1">1/1</button>
-    <button class="div-btn" data-div="2" style="left:213px" aria-label="Hitrost 1/2">1/2</button>
-    <button class="div-btn" data-div="4" style="left:248px" aria-label="Hitrost 1/4">1/4</button>
-    <button class="div-btn" data-div="8" style="left:283px" aria-label="Hitrost 1/8">1/8</button>
+    <button class="div-btn" data-div="1" style="left:166px" aria-label="Hitrost 1/1">1/1</button>
+    <button class="div-btn" data-div="2" style="left:204px" aria-label="Hitrost 1/2">1/2</button>
+    <button class="div-btn" data-div="4" style="left:242px" aria-label="Hitrost 1/4">1/4</button>
+    <button class="div-btn" data-div="8" style="left:280px" aria-label="Hitrost 1/8">1/8</button>
 
-    <!-- Tri vrstice po 8 korakov (ustvari app.js) -->
+    <!-- Glasnost in 8 korakov za vsak zvok (ustvari app.js) -->
     <div id="grid"></div>
 
-    <webaudio-knob id="pitch" class="knob" min="-12" max="12" step="0.1" value="0"
-      diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
-    <webaudio-knob id="filter" class="knob" min="-1" max="1" step="0.01" value="0"
-      diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
-    <p class="label" id="pitchLabel">pitch</p>
-    <p class="label" id="filterLabel">filter</p>
+    <div class="rule" style="top:409px"></div>
 
-    <!-- Efekti za izbran zvok -->
-    <button class="fx" data-fx="odmev"   style="left:183px;top:379px" aria-label="Efekt odmev"></button>
-    <button class="fx" data-fx="dvorana" style="left:227px;top:379px" aria-label="Efekt dvorana"></button>
-    <button class="fx" data-fx="robot"   style="left:271px;top:379px" aria-label="Efekt robot"></button>
-    <button class="fx" data-fx="vesolje" style="left:183px;top:423px" aria-label="Efekt vesolje"></button>
-    <button class="fx" data-fx="nazaj"   style="left:227px;top:423px" aria-label="Efekt nazaj"></button>
-    <button class="fx" data-fx="posast"  style="left:271px;top:423px" aria-label="Efekt pošast"></button>
-    <p class="label fx-label" style="left:178px;top:403px">odmev</p>
-    <p class="label fx-label" style="left:219px;top:403px">dvorana</p>
-    <p class="label fx-label" style="left:270px;top:403px">robot</p>
-    <p class="label fx-label" style="left:178px;top:449px">vesolje</p>
-    <p class="label fx-label" style="left:226px;top:449px">nazaj</p>
-    <p class="label fx-label" style="left:267px;top:449px">pošast</p>
+    <!-- Ovojnica ADSR izbranega zvoka -->
+    <webaudio-knob id="attack"  class="knob" style="left:14px;top:423px"  min="0" max="1" step="0.001" value="0" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
+    <webaudio-knob id="decay"   class="knob" style="left:89px;top:423px"  min="0" max="1" step="0.001" value="0.5" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
+    <webaudio-knob id="sustain" class="knob" style="left:164px;top:423px" min="0" max="1" step="0.001" value="1" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
+    <webaudio-knob id="release" class="knob" style="left:239px;top:423px" min="0" max="1" step="0.001" value="0.35" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
+    <p class="label knob-label" style="left:47.5px;top:493px">ATTACK</p>
+    <p class="label knob-label" style="left:122.5px;top:493px">DECAY</p>
+    <p class="label knob-label" style="left:197.5px;top:493px">SUSTAIN</p>
+    <p class="label knob-label" style="left:272.5px;top:493px">RELEASE</p>
 
-    <button id="mixRec" aria-label="Posnemi ritem v WAV">
-      <span class="dot"></span>
-    </button>
-    <p class="label timer" id="mixTimer">00:00:00</p>
+    <!-- Višina, filter in feedback izbranega zvoka -->
+    <webaudio-knob id="pitch"    class="knob" style="left:24px;top:528px"  min="-12" max="12" step="1" value="0" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
+    <webaudio-knob id="filter"   class="knob" style="left:129px;top:528px" min="-1" max="1" step="0.01" value="0" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
+    <webaudio-knob id="feedback" class="knob" style="left:232px;top:528px" min="0" max="1" step="0.01" value="0" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
+    <p class="label knob-label" style="left:57.5px;top:598px">pitch</p>
+    <p class="label knob-label" style="left:162.5px;top:598px">filter</p>
+    <p class="label knob-label" style="left:265.5px;top:598px">feedback</p>
 
+    <div class="rule" style="top:627px"></div>
+    <div class="rule vertical"></div>
+
+    <!-- Snemanje ritma v WAV in reset -->
+    <button id="mixRec" aria-label="Posnemi ritem v WAV"><span class="dot"></span></button>
+    <p class="label" id="mixTimer">00:00:00</p>
     <button id="reset" aria-label="Reset – pobriši vse"></button>
     <p class="label" id="resetLabel">reset</p>
 
-    <!-- MIDI: okvirček je prazen, dokler naprava ni priključena -->
-    <button id="midiBox" aria-label="MIDI naprava"><span id="midiName"></span></button>
-    <p class="label" id="midiLabel">midi</p>
-
-    <p id="toast" role="status"></p>
+    <!-- Efekti izbranega zvoka -->
+    <button class="fx" data-fx="odmev"   style="left:183px;top:642px" aria-label="Efekt odmev"></button>
+    <button class="fx" data-fx="dvorana" style="left:227px;top:642px" aria-label="Efekt dvorana"></button>
+    <button class="fx" data-fx="robot"   style="left:271px;top:642px" aria-label="Efekt robot"></button>
+    <button class="fx" data-fx="vesolje" style="left:183px;top:693px" aria-label="Efekt vesolje"></button>
+    <button class="fx" data-fx="nazaj"   style="left:227px;top:693px" aria-label="Efekt nazaj"></button>
+    <button class="fx" data-fx="posast"  style="left:271px;top:693px" aria-label="Efekt pošast"></button>
+    <p class="label fx-label" style="left:178px;top:666px">odmev</p>
+    <p class="label fx-label" style="left:219px;top:666px">dvorana</p>
+    <p class="label fx-label" style="left:270px;top:666px">robot</p>
+    <p class="label fx-label" style="left:178px;top:719px">vesolje</p>
+    <p class="label fx-label" style="left:226px;top:719px">nazaj</p>
+    <p class="label fx-label" style="left:267px;top:719px">pošast</p>
   </main>
 
-  <script type="module" src="app.js?v=7"></script>
+  <script type="module" src="app.js?v=8"></script>
 </body>
 </html>
