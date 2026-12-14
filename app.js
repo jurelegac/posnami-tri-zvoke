@@ -6,7 +6,10 @@
 // Na koncu je master z limiterjem, zato skupni zvok nikoli ne popači.
 // Vse nastavitve veljajo samo za izbran zvok; ostala dva se ne spremenita.
 //
-// Knjižnice: Tone.js (zvok), webaudio-controls (gumbi, drsniki). MIDI: Web MIDI API brskalnika.
+// Knjižnice: Tone.js (zvok), webaudio-controls (gumbi, drsniki), wavesurfer.js (slika posnetka).
+// MIDI: Web MIDI API brskalnika.
+
+import WaveSurfer from "https://unpkg.com/wavesurfer.js@7.12.12/dist/wavesurfer.esm.js";
 
 const Tone = window.Tone;
 
@@ -563,8 +566,8 @@ async function stopMicRecording() {
     if (gen !== resetGen) return;
     const bufs = prepareRecording(data, Tone.getContext().sampleRate);
     if (!bufs) { toast("Posnetek je prekratek"); return; }
-    queueSound(r, bufs);
     select(r);
+    openEditor(r, bufs);                 // star zvok igra naprej; nov nastopi šele ob OK
   } catch (err) {
     toast("Snemanje ni uspelo");
     console.warn(err);
@@ -603,19 +606,31 @@ function prepareRecording(data, sr) {
   const len = Math.max(1, Math.min(end - start, Math.round(MAX_REC_SEC * sr)));
   const loud = loudness(data, start, start + len, sr);
   const gain = peak > 0 ? Math.min(REC.loudness / Math.max(loud, 1e-6), REC.peak / peak, REC.maxGain) : 1;
-  const fadeIn = Math.min(len >> 2, Math.round(sr * 0.003));
-  const fadeOut = Math.min(len >> 2, Math.round(sr * 0.015));
+  const raw = new Float32Array(len);   // obdelan cel posnetek – iz njega okno reže (original ostane)
+  for (let i = 0; i < len; i++) raw[i] = data[start + i] * gain;
+  return { ...cutSound(raw, sr), raw, sr };
+}
 
+// Izreže del posnetka [start, end) v sekundah in doda izzven (zadnjih `fade` sekund pojenja).
+// Kratka prehoda na robovih (3 ms / 15 ms) preprečita klik. Vrne posnetek naprej in obrnjenega.
+function cutSound(raw, sr, start = 0, end = raw.length / sr, fade = 0) {
+  const from = Math.max(0, Math.round(start * sr));
+  const len = Math.max(1, Math.min(raw.length, Math.round(end * sr)) - from);
+  const fadeIn = Math.min(len >> 2, Math.round(sr * 0.003));
+  const edge = Math.min(len >> 2, Math.round(sr * 0.015));
+  const fadeLen = Math.min(len, Math.round(fade * sr));
   const ctx = Tone.getContext();
   const fwd = ctx.createBuffer(1, len, sr);
   const rev = ctx.createBuffer(1, len, sr);
   const f = fwd.getChannelData(0);
   const b = rev.getChannelData(0);
   for (let i = 0; i < len; i++) {
-    let g = gain;
+    let g = 1;
+    const left = len - 1 - i;                          // vzorcev do konca
     if (i < fadeIn) g *= i / fadeIn;
-    if (i >= len - fadeOut) g *= (len - 1 - i) / fadeOut;
-    f[i] = data[start + i] * g;
+    if (left < edge) g *= left / edge;
+    if (left < fadeLen) g *= Math.pow(left / fadeLen, 2);   // izzven: krivulja, ki pojenja kot naravni zven
+    f[i] = raw[from + i] * g;
     b[len - 1 - i] = f[i];
   }
   return { fwd: new Tone.ToneAudioBuffer(fwd), rev: new Tone.ToneAudioBuffer(rev) };
@@ -983,10 +998,141 @@ stopBtn.addEventListener("click", () => {
   else { startPlayback(); toast("Igra naprej"); }
 });
 
+// ================= Okno po snemanju: rezanje in izzven =================
+// Figma "pop up_sound". Roza polje = slika posnetka (wavesurfer.js). Trikotnika na drsniku
+// določata začetek in konec, mali trikotnik pod sliko pa, kje zvok začne pojenjati (izzven).
+// Ob vsakem spustu ročaja zaigra izrezani del; ob OK se nov zvok kvantizirano zamenja.
+const CUT = {
+  waveX: 19, waveW: 283,        // roza polje v oknu (sekunde → pike za sliko in izzven)
+  tipMin: 46, tipMax: 277,      // konici trikotnikov na drsniku: 0 s … konec posnetka
+  minSec: 0.03,                 // najkrajši izrez
+  keyStep: 0.02,                // puščice na tipkovnici: 2 % posnetka
+};
+const editBack = $("editBack"), editorEl = $("editor");
+const cutEls = { start: $("cutStart"), end: $("cutEnd"), fade: $("cutFade") };
+let edit = null;   // { r, raw, sr, dur, start, end, fade, ws }
+
+function openEditor(r, bufs) {
+  closeEditor();
+  const dur = bufs.raw.length / bufs.sr;
+  edit = { r, raw: bufs.raw, sr: bufs.sr, dur, start: 0, end: dur, fade: 0, ws: null };
+  editBack.hidden = false;
+  edit.ws = WaveSurfer.create({
+    container: $("waveDraw"),
+    height: 67,
+    waveColor: "#000000",
+    progressColor: "#000000",
+    cursorWidth: 0,
+    interact: false,
+    normalize: true,
+    peaks: [bufs.raw],
+    duration: dur,
+  });
+  drawCut();
+  playCut();
+}
+
+function closeEditor() {
+  if (!edit) return;
+  edit.ws?.destroy();
+  edit = null;
+  editBack.hidden = true;
+}
+
+function drawCut() {
+  const { dur, start, end, fade } = edit;
+  const wx = (sec) => (sec / dur) * CUT.waveW;                       // v roza polju
+  const tip = (sec) => CUT.tipMin + (sec / dur) * (CUT.tipMax - CUT.tipMin);
+  $("dimL").style.width = `${wx(start)}px`;
+  $("dimR").style.width = `${CUT.waveW - wx(end)}px`;
+  const f0 = wx(end - fade), f1 = wx(end);
+  $("fadeShape").firstElementChild.setAttribute("points", `${f0},0 ${f1},0 ${f1},67`);
+  cutEls.start.style.left = `${tip(start) - 35}px`;
+  cutEls.end.style.left = `${tip(end)}px`;
+  cutEls.fade.style.left = `${CUT.waveX + wx(end - fade)}px`;
+  cutEls.start.setAttribute("aria-valuetext", `${start.toFixed(2)} s`);
+  cutEls.end.setAttribute("aria-valuetext", `${end.toFixed(2)} s`);
+  cutEls.fade.setAttribute("aria-valuetext", `izzven ${fade.toFixed(2)} s`);
+}
+
+// Premakne ročaj na čas `sec`; meje: začetek < konec, izzven znotraj izreza.
+function moveCut(which, sec) {
+  const e = edit;
+  if (which === "start") e.start = Math.min(Math.max(0, sec), e.end - CUT.minSec);
+  if (which === "end") e.end = Math.max(Math.min(e.dur, sec), e.start + CUT.minSec);
+  if (which === "fade") e.fade = e.end - Math.min(Math.max(sec, e.start), e.end);
+  e.fade = Math.min(e.fade, e.end - e.start);          // konec premaknjen levo → izzven gre z njim
+  drawCut();
+}
+
+// Izrezani del zaigra skozi kanal (ADSR, višina, efekti) – tako, kot bo zvenel v ritmu.
+function playCut() {
+  if (!edit) return;
+  const t = tracks[edit.r];
+  const bufs = cutSound(edit.raw, edit.sr, edit.start, edit.end, edit.fade);
+  const buf = t.on.nazaj ? bufs.rev : bufs.fwd;
+  // ustavi le prejšnji predogled (če glasu medtem ni prevzel ritem), ritem igra naprej
+  if (edit.pv && edit.pv.src && edit.pv.src === edit.pvSrc) releaseVoice(edit.pv, Tone.immediate());
+  edit.pv = trigger({ ...t, ...bufs }, Tone.immediate(), { duration: PITCH_MODE === "grain" ? buf.duration : buf.duration / rate(t, MIDI_ROOT) });
+  edit.pvSrc = edit.pv?.src;
+}
+
+Object.entries(cutEls).forEach(([which, el]) => {
+  let grab = 0;
+  // pika na zaslonu → pika v oknu (aplikacija je povečana s scale())
+  const localX = (e) => {
+    const box = editorEl.getBoundingClientRect();
+    return ((e.clientX - box.left) / box.width) * 320;
+  };
+  const toSec = (x) => which === "fade"
+    ? ((x - CUT.waveX) / CUT.waveW) * edit.dur
+    : ((x - CUT.tipMin) / (CUT.tipMax - CUT.tipMin)) * edit.dur;
+  const handleX = () => {
+    const e = edit;
+    if (which === "fade") return CUT.waveX + ((e.end - e.fade) / e.dur) * CUT.waveW;
+    return CUT.tipMin + ((which === "start" ? e.start : e.end) / e.dur) * (CUT.tipMax - CUT.tipMin);
+  };
+  el.addEventListener("pointerdown", (e) => {
+    if (!edit) return;
+    el.setPointerCapture(e.pointerId);
+    grab = handleX() - localX(e);                      // ročaj ne skoči pod prst
+    el.classList.add("drag");
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (edit && el.hasPointerCapture(e.pointerId)) moveCut(which, toSec(localX(e) + grab));
+  });
+  const end = (e) => {
+    if (!el.classList.contains("drag")) return;
+    el.classList.remove("drag");
+    if (e.type === "pointerup") playCut();
+  };
+  el.addEventListener("pointerup", end);
+  el.addEventListener("pointercancel", end);
+  el.addEventListener("keydown", (e) => {
+    if (!edit || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    e.preventDefault();
+    const d = (e.key === "ArrowLeft" ? -1 : 1) * CUT.keyStep * edit.dur;
+    const now = which === "fade" ? edit.end - edit.fade : edit[which];
+    moveCut(which, now + d);
+  });
+  el.addEventListener("keyup", (e) => { if (e.key.startsWith("Arrow")) playCut(); });
+});
+
+$("editWave").addEventListener("click", playCut);    // tap na sliko = poslušaj
+
+$("cutOk").addEventListener("click", () => {
+  if (!edit) return;
+  const { r, raw, sr, start, end, fade } = edit;
+  closeEditor();
+  queueSound(r, cutSound(raw, sr, start, end, fade));
+  select(r);
+});
+
 // ================= Reset =================
 // Pobriše posnetke in vrne vse nastavitve vseh treh zvokov na začetek; prekine snemanje.
 $("reset").addEventListener("click", () => {
   resetGen++;
+  closeEditor();
   if (micRec) {
     clearTimeout(micRec.timeout);
     micRec = null;
@@ -1068,7 +1214,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 // Samo za preizkušanje (naslov s ?test): window.__rhythm.loadTestTone(0)
 if (new URLSearchParams(location.search).has("test")) {
   window.__rhythm = {
-    tracks, clipper, trigger, noteOn, noteOff, prepareRecording, queueSound, undoSound, reverb,
+    tracks, clipper, trigger, noteOn, noteOff, prepareRecording, queueSound, undoSound, reverb, cutSound, openEditor, moveCut, getEdit: () => edit,
     async loadTestTone(r, freq = 220 * (r + 1)) {
       const sr = Tone.getContext().sampleRate;
       const data = new Float32Array(Math.round(sr * 0.4));

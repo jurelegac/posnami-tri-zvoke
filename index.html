@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
 
   <!-- Tone.js: zvočni pogon (vzorčevalnik, ovojnica, filtri, efekti, takt) -->
   <script src="https://unpkg.com/tone@15.1.22/build/Tone.js"></script>
@@ -119,8 +119,25 @@
     <p class="label fx-label" style="left:178px;top:719px">vesolje</p>
     <p class="label fx-label" style="left:226px;top:719px">nazaj</p>
     <p class="label fx-label" style="left:267px;top:719px">pošast</p>
+
+    <!-- Okno po snemanju (Figma "pop up_sound"): izreži del posnetka in nastavi izzven -->
+    <div id="editBack" hidden>
+      <div id="editor" role="dialog" aria-label="Izreži posnetek">
+        <div id="editWave" aria-label="Poslušaj izrezani del">
+          <div id="waveDraw"></div>
+          <div class="cut-dim" id="dimL"></div>
+          <div class="cut-dim" id="dimR"></div>
+          <svg id="fadeShape" viewBox="0 0 283 67" preserveAspectRatio="none"><polygon points="0,0 0,0 0,0"/></svg>
+        </div>
+        <button class="cut-handle" id="cutFade" aria-label="Izzven – povleci levo"><span></span></button>
+        <div id="cutLine"></div>
+        <button class="cut-handle" id="cutStart" aria-label="Začetek zvoka"><span></span></button>
+        <button class="cut-handle" id="cutEnd" aria-label="Konec zvoka"><span></span></button>
+        <button id="cutOk" aria-label="Potrdi">OK</button>
+      </div>
+    </div>
   </main>
 
-  <script type="module" src="app.js?v=12"></script>
+  <script type="module" src="app.js?v=13"></script>
 </body>
 </html>
