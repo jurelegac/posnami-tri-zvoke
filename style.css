@@ -93,6 +93,9 @@ button:focus { outline: none; }
 .shape.hit svg { transform: scale(.96); }
 
 @keyframes blink { to { opacity: .35; } }
+/* nov zvok je pravkar zamenjal starega */
+.shape.swap svg { animation: swap .35s ease-out; }
+@keyframes swap { from { transform: scale(1.1); } }
 
 /* ---------- Tempo ---------- */
 #bpmLabel { left: 22px; top: 179px; width: 62px; height: 15px; }

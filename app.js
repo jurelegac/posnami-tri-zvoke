@@ -23,6 +23,29 @@ const FADER_UNITY = 0.8;                // položaj drsnika za 0 dB (nad tem do 
 const GRID = { left: 14, colGap: 38, dotTops: [253, 313, 373], volTops: [230, 286, 347] };
 const NAMES = ["krog", "trikotnik", "kvadrat"];
 
+// Zamenjava zvoka z rdečim gumbom
+const QUANTIZE = "step";                // "step" = nov zvok nastopi na naslednji korak, "row" = na začetku vrstice
+const UNDO_PRESS_MS = 600;              // dolg pritisk na rdeč gumb = vrni prejšnji zvok
+
+// Mikrofon
+const MIC_STAYS_OPEN = false;           // true = mikrofon ostane odprt po prvem snemanju (iPhone ne preklaplja
+                                        // načina, a predvaja lahko tišje) – najprej preizkusi na telefonu
+const PRE_ROLL_SEC = 0.2;               // pri odprtem mikrofonu ohrani še toliko zvoka pred dotikom
+
+// Obdelava posnetka
+const REC = {
+  highpassHz: 80,                       // odreže brnenje, udarce ob telefon in veter
+  gateDb: -36,                          // šum pod to mejo (glede na najglasnejši del) utihne
+  loudness: 0.3,                        // ciljna glasnost po občutku (RMS v 50 ms), enaka za vse posnetke
+  peak: 0.891,                          // vrh nikoli nad -1 dBFS
+  maxGain: 40,                          // tih posnetek ojača največ 40× (+32 dB)
+};
+
+// Zvočni pogon
+const PITCH_MODE = "tape";               // "tape" = višji zvok je hitrejši (kot plošča), "grain" = dolžina ostane enaka
+const LATENCY = "playback";             // "playback" = manj prasketanja, "interactive" = najhitrejši odziv dotika
+const HALL_IR = "ir/musikvereinsaal.wav"; // posnetek dvorane (Voxengo, prosto za uporabo, glej ir/LICENSE-voxengo.txt)
+
 // Vrtljivi gumbi izbranega zvoka. ADSR časi so eksponentni (kot v Abletonovem Simplerju).
 const KNOBS = {
   attack:   { def: 0,    min: 0.001, max: 2 },
@@ -40,10 +63,10 @@ const FX_WET = { posast: 1, robot: 1, vesolje: 0.7, odmev: 0.35, dvorana: 0.55 }
 const EFFECTS = ["odmev", "dvorana", "robot", "vesolje", "nazaj", "posast"];
 
 // ================= Master in skupna dvorana =================
-const transport = Tone.getTransport();
 // Sekvencer načrtuje 200 ms vnaprej (kot medpomnilnik v Abletonu): kratki zastoji telefona
 // (odpiranje mikrofona, obdelava posnetka) ne zamaknejo ritma. Dotiki in MIDI igrajo takoj.
-Tone.getContext().lookAhead = 0.2;
+Tone.setContext(new Tone.Context({ latencyHint: LATENCY, lookAhead: 0.2 }));
+const transport = Tone.getTransport();
 // Limiter ujame glasnost, mehki clipper za njim še hitre vrhove, ki jih limiter ne ujame.
 // Rezultat nikoli ne preseže 0 dBFS – tudi v izvoženem WAV.
 const clipper = new Tone.WaveShaper((x) => {
@@ -54,7 +77,9 @@ const limiter = new Tone.Limiter(-1).connect(clipper);
 // "gate" ob stopu utiša tudi repke odmevov; masterBus ima rezervo za tri hkratne zvoke
 const gate = new Tone.Gain(1).connect(limiter);
 const masterBus = new Tone.Gain(0.8).connect(gate);
-const reverb = new Tone.Reverb({ decay: 3.2, preDelay: 0.025, wet: 1 }).connect(masterBus);
+// Dvorana: konvolucija s posnetkom prave koncertne dvorane (Musikverein, Dunaj)
+const reverb = new Tone.Convolver({ url: HALL_IR, normalize: true });
+reverb.chain(new Tone.Gain(2), masterBus);   // +6 dB: normaliziran posnetek dvorane je tih
 const reverbIn = new Tone.Filter(220, "highpass").connect(reverb); // brez blata v nizkih tonih
 
 // ================= Gradniki efektov =================
@@ -175,9 +200,11 @@ const tracks = [0, 1, 2].map(makeTrack);
 let selected = 0;
 
 // ================= Vzorčevalnik: glasovi z ovojnico ADSR =================
+function semitones(t, note) {
+  return Math.min(60, Math.max(-60, t.knobs.pitch + 12 * t.octave + note - MIDI_ROOT));
+}
 function rate(t, note) {
-  const semis = t.knobs.pitch + 12 * t.octave + note - MIDI_ROOT;
-  return Math.min(32, Math.max(1 / 32, Math.pow(2, semis / 12)));
+  return Math.pow(2, semitones(t, note) / 12);
 }
 
 // Prost glas iz bazena; če so vsi zasedeni, vzame najstarejšega (kot polifonija v Abletonu).
@@ -207,11 +234,17 @@ function trigger(t, time, { note = MIDI_ROOT, velocity = 1, duration } = {}) {
     sustain: k.sustain,
     release: expTime(k.release, KNOBS.release),
   });
-  const src = new Tone.ToneBufferSource({ url: buf, playbackRate: rate(t, note), fadeOut: 0.004 }).connect(v.env);
-  src.onended = () => {
-    src.dispose();
+  // "tape": hitrost predvajanja = višina. "grain": zrnca ohranijo dolžino, višina se spremeni posebej.
+  const src = PITCH_MODE === "grain"
+    ? new Tone.GrainPlayer({ url: buf, grainSize: 0.08, overlap: 0.04, detune: 100 * semitones(t, note) })
+    : new Tone.ToneBufferSource({ url: buf, playbackRate: rate(t, note), fadeOut: 0.004 });
+  src.connect(v.env);
+  const done = () => {
+    setTimeout(() => src.dispose(), 50);
     if (v.src === src) v.src = null;
   };
+  if (PITCH_MODE === "grain") src.onstop = done;
+  else src.onended = done;
   src.start(time);
   v.env.triggerAttack(time, velocity);
   v.src = src;
@@ -236,7 +269,7 @@ function stopAll(t) {
 // Predogled (tap na lik, efekt, oktavo): cel posnetek z ovojnico.
 function preview(t) {
   const buf = t.on.nazaj ? t.rev : t.fwd;
-  if (buf) trigger(t, Tone.immediate(), { duration: buf.duration / rate(t, MIDI_ROOT) });
+  if (buf) trigger(t, Tone.immediate(), { duration: PITCH_MODE === "grain" ? buf.duration : buf.duration / rate(t, MIDI_ROOT) });
 }
 
 // ================= Sekvencer =================
@@ -255,7 +288,8 @@ tracks.forEach((t) => {
   t.loop = new Tone.Loop((time) => {
     const s = t.step;
     t.step = (s + 1) % STEPS;
-    if (t.pending) swapSound(t, time);   // kvantizirano: nov zvok nastopi točno na korak
+    // kvantizirano: nov zvok nastopi točno na korak (ali na začetku vrstice); prvi posnetek takoj na korak
+    if (t.pending && (QUANTIZE === "step" || s === 0 || !t.fwd)) swapSound(t, time);
     const play = !!t.fwd && t.steps[s];
     if (play) trigger(t, time, { duration: stepSeconds(t) * 0.98 });
     Tone.getDraw().schedule(() => showStep(t, s, play), time);
@@ -268,12 +302,23 @@ tracks.forEach((t) => {
 function swapSound(t, time) {
   const bufs = t.pending;
   t.pending = null;
+  if (t.fwd) t.prev = { fwd: t.fwd, rev: t.rev };   // za vrnitev z dolgim pritiskom
   t.fwd = bufs.fwd;
   t.rev = bufs.rev;
   Tone.getDraw().schedule(() => {
     shapeEls[t.r].classList.add("has-sound");
+    flash(shapeEls[t.r], "swap", 350);   // lik utripne v trenutku zamenjave
     refreshRows();
   }, time);
+}
+
+// Vrne prejšnji zvok (prav tako kvantizirano). Še en dolg pritisk vrne nazaj novega.
+function undoSound(r) {
+  const t = tracks[r];
+  if (!t.prev) { toast("Ni prejšnjega zvoka"); return; }
+  queueSound(r, t.prev);
+  select(r);
+  toast(`${NAMES[r]}: prejšnji zvok`);
 }
 
 function queueSound(r, bufs) {
@@ -289,14 +334,14 @@ function queueSound(r, bufs) {
 let micTap = null, mixTap = null, tapsReady = null;
 const silent = new Tone.Gain(0).toDestination();
 
-function makeTap(channels) {
+function makeTap(channels, preRollSec = 0) {
   const node = Tone.getContext().createAudioWorkletNode("pcm-tap", {
     numberOfInputs: 1,
     numberOfOutputs: 1,
     outputChannelCount: [1],
     channelCount: channels,
     channelCountMode: "explicit",
-    processorOptions: { channels },
+    processorOptions: { channels, preRoll: Math.round(preRollSec * Tone.getContext().sampleRate) },
   });
   Tone.connect(node, silent);          // vozlišče mora biti v grafu, da ga brskalnik obdeluje
   let parts = [];
@@ -325,8 +370,8 @@ function makeTap(channels) {
 
 function loadTaps() {
   // Neposredno prek audioWorklet: Tone.addAudioWorkletModule naloži le svoj modul.
-  tapsReady ??= Tone.getContext().rawContext.audioWorklet.addModule("recorder-worklet.js").then(() => {
-    micTap = makeTap(1);
+  tapsReady ??= Tone.getContext().rawContext.audioWorklet.addModule("recorder-worklet.js?v=2").then(() => {
+    micTap = makeTap(1, PRE_ROLL_SEC);
     mixTap = makeTap(2);
     Tone.connect(clipper, mixTap.node);
   });
@@ -393,7 +438,7 @@ let resetGen = 0;    // poveča se ob resetu; nedokončana snemanja se nato zavr
 let stopped = false; // gumb stop: ritem stoji, dokler ga ne pritisneš znova
 
 async function ensureAudio() {
-  if (!micRec && !micBusy) setAudioSession("playback");
+  if (!mic && !micRec && !micBusy) setAudioSession("playback");
   if (Tone.getContext().state !== "running") await Tone.start();
   if (!stopped && transport.state !== "started") transport.start("+0.05");
 }
@@ -454,9 +499,11 @@ function showStep(t, step, played) {
   if (played) flash(t.els.steps[step], "hit");
 }
 
-function flash(el, cls) {
+function flash(el, cls, ms = 90) {
+  el.classList.remove(cls);
+  void el.offsetWidth;                   // ponovno zažene animacijo
   el.classList.add(cls);
-  setTimeout(() => el.classList.remove(cls), 90);
+  setTimeout(() => el.classList.remove(cls), ms);
 }
 
 function refreshRows() {
@@ -509,8 +556,10 @@ async function stopMicRecording() {
   const gen = resetGen;
   try {
     const [data] = await micTap.stop();
-    closeMic();                          // zapri mikrofon, da telefon predvaja na zvočnik
-    setAudioSession("playback");
+    if (!MIC_STAYS_OPEN) {
+      closeMic();                        // zapri mikrofon, da telefon predvaja na zvočnik
+      setAudioSession("playback");
+    }
     if (gen !== resetGen) return;
     const bufs = prepareRecording(data, Tone.getContext().sampleRate);
     if (!bufs) { toast("Posnetek je prekratek"); return; }
@@ -525,20 +574,22 @@ async function stopMicRecording() {
 }
 
 // Obdelava posnetka kot v studiu:
-// 1) odstrani enosmerno napetost (DC), 2) odreže tišino spredaj (zvok zaigra točno na korak)
-// in zadaj, 3) največ 3 s, 4) normalizira na -1 dBFS (telefonski mikrofoni so tihi; največ +32 dB),
-// 5) kratki prehodi na robovih, da ni klikov. Vrne posnetek naprej in obrnjenega (za "nazaj").
+// 1) odstrani enosmerno napetost (DC) in brnenje pod 80 Hz, 2) vrata za šum utišajo sobo med
+// zvoki in na koncu, 3) odreže tišino spredaj (zvok zaigra točno na korak) in zadaj, 4) največ 3 s,
+// 5) izenači glasnost po občutku (RMS), da sta star in nov zvok enako glasna, vrh največ -1 dBFS,
+// 6) kratki prehodi na robovih, da ni klikov. Vrne posnetek naprej in obrnjenega (za "nazaj").
 function prepareRecording(data, sr) {
   if (!data || data.length < sr * 0.02) return null;
   let mean = 0;
   for (const v of data) mean += v;
   mean /= data.length;
+  for (let i = 0; i < data.length; i++) data[i] -= mean;
+  highpass(data, sr, REC.highpassHz);
+  highpass(data, sr, REC.highpassHz);    // dvakrat = 24 dB/oktavo, kot strm filter v Abletonovem EQ Eight
   let peak = 0;
-  for (let i = 0; i < data.length; i++) {
-    data[i] -= mean;
-    peak = Math.max(peak, Math.abs(data[i]));
-  }
+  for (const v of data) peak = Math.max(peak, Math.abs(v));
   if (peak < 0.003) toast("Skoraj nič se ne sliši – govori bližje telefonu");
+  if (peak > 0) noiseGate(data, sr, peak * Math.pow(10, REC.gateDb / 20));
 
   let start = 0, end = data.length;
   if (peak > 0) {
@@ -550,7 +601,8 @@ function prepareRecording(data, sr) {
     end = Math.min(data.length, last + Math.round(sr * 0.08));   // 80 ms izzvenevanja
   }
   const len = Math.max(1, Math.min(end - start, Math.round(MAX_REC_SEC * sr)));
-  const gain = peak > 0 ? Math.min(0.891 / peak, 40) : 1;
+  const loud = loudness(data, start, start + len, sr);
+  const gain = peak > 0 ? Math.min(REC.loudness / Math.max(loud, 1e-6), REC.peak / peak, REC.maxGain) : 1;
   const fadeIn = Math.min(len >> 2, Math.round(sr * 0.003));
   const fadeOut = Math.min(len >> 2, Math.round(sr * 0.015));
 
@@ -567,6 +619,50 @@ function prepareRecording(data, sr) {
     b[len - 1 - i] = f[i];
   }
   return { fwd: new Tone.ToneAudioBuffer(fwd), rev: new Tone.ToneAudioBuffer(rev) };
+}
+
+// Butterworth highpass (12 dB/oktavo), na mestu.
+function highpass(x, sr, freq) {
+  const w = (2 * Math.PI * freq) / sr, cos = Math.cos(w), alpha = Math.sin(w) / (2 * Math.SQRT1_2);
+  const a0 = 1 + alpha;
+  const b0 = (1 + cos) / 2 / a0, b1 = -(1 + cos) / a0, a1 = (-2 * cos) / a0, a2 = (1 - alpha) / a0;
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) {
+    const xi = x[i];
+    const y = b0 * xi + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1; x1 = xi; y2 = y1; y1 = y;
+    x[i] = y;
+  }
+}
+
+// Vrata za šum: kjer je ovojnica pod mejo dlje kot 30 ms, se zvok v 60 ms mehko utiša.
+// Odprejo se takoj, da udarec (plosk, boben) ostane oster.
+function noiseGate(x, sr, thr) {
+  const envFall = Math.exp(-1 / (sr * 0.03));
+  const att = 1, rel = 1 - Math.exp(-1 / (sr * 0.06));
+  const hold = Math.round(sr * 0.03);
+  let env = 0, g = 0, held = 0;
+  for (let i = 0; i < x.length; i++) {
+    const a = Math.abs(x[i]);
+    env = a > env ? a : env * envFall;
+    held = env > thr ? hold : Math.max(0, held - 1);
+    const target = held > 0 ? 1 : 0;
+    g += (target - g) * (target > g ? att : rel);
+    x[i] *= g;
+  }
+}
+
+// Glasnost po občutku: najglasnejše okno 50 ms (RMS), kot "momentary loudness" v merilnikih.
+function loudness(x, from, to, sr) {
+  const win = Math.max(1, Math.min(to - from, Math.round(sr * 0.05)));
+  const hop = Math.max(1, win >> 1);
+  let best = 0;
+  for (let s = from; s + win <= to; s += hop) {
+    let sum = 0;
+    for (let i = s; i < s + win; i++) sum += x[i] * x[i];
+    best = Math.max(best, Math.sqrt(sum / win));
+  }
+  return best;
 }
 
 // Med snemanjem: tap na isti lik ali njegovo rdečo pikico ustavi snemanje.
@@ -592,7 +688,16 @@ shapeEls.forEach((el, r) => {
 // vse nastavitve (ADSR, filter, efekti, tempo, koraki …) ostanejo.
 const rerecEls = [...document.querySelectorAll(".rerec")];
 rerecEls.forEach((el, r) => {
+  let timer = null, long = false;
+  el.addEventListener("pointerdown", () => {
+    long = false;
+    clearTimeout(timer);
+    if (!micRec && !micBusy) timer = setTimeout(() => { long = true; undoSound(r); }, UNDO_PRESS_MS);
+  });
+  const cancel = () => clearTimeout(timer);
+  ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => el.addEventListener(ev, cancel));
   el.addEventListener("click", () => {
+    if (long) { long = false; return; }  // dolg pritisk je že vrnil prejšnji zvok
     if (toggleRecording(r)) return;
     select(r);
     startMicRecording(r);
@@ -616,7 +721,11 @@ function select(r) {
 function applyKnob(t, k) {
   const v = t.knobs[k];
   if (k === "pitch") {
-    t.voices.forEach((x) => { if (x.src) x.src.playbackRate.rampTo(rate(t, x.note), 0.02); });
+    t.voices.forEach((x) => {
+      if (!x.src) return;
+      if (PITCH_MODE === "grain") x.src.detune = 100 * semitones(t, x.note);
+      else x.src.playbackRate.rampTo(rate(t, x.note), 0.02);
+    });
   } else if (k === "filter") {
     // levo: lowpass 20 kHz → 150 Hz, desno: highpass 20 Hz → 3 kHz, sredina: brez filtra
     t.lp.frequency.rampTo(v < 0 ? 150 * Math.pow(20000 / 150, 1 + v) : 20000, 0.03);
@@ -894,7 +1003,7 @@ $("reset").addEventListener("click", () => {
 
   tracks.forEach((t, r) => {
     stopAll(t);
-    t.fwd = t.rev = t.pending = null;
+    t.fwd = t.rev = t.pending = t.prev = null;
     Object.assign(t, defaults());
     t.step = 0;
     t.els.steps.forEach((el) => el.classList.remove("off"));
@@ -959,7 +1068,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 // Samo za preizkušanje (naslov s ?test): window.__rhythm.loadTestTone(0)
 if (new URLSearchParams(location.search).has("test")) {
   window.__rhythm = {
-    tracks, clipper, trigger, noteOn, noteOff, prepareRecording, queueSound,
+    tracks, clipper, trigger, noteOn, noteOff, prepareRecording, queueSound, undoSound, reverb,
     async loadTestTone(r, freq = 220 * (r + 1)) {
       const sr = Tone.getContext().sampleRate;
       const data = new Float32Array(Math.round(sr * 0.4));
