@@ -42,7 +42,7 @@ const REC = {
 };
 
 // Zvočni pogon
-const PITCH_MODE = "tape";               // "tape" = višji zvok je hitrejši (kot plošča), "grain" = dolžina ostane enaka
+const PITCH_MODE = "grain";              // "tape" = višji zvok je hitrejši (kot plošča), "grain" = dolžina ostane enaka
 const LATENCY = "playback";             // "playback" = manj prasketanja, "interactive" = najhitrejši odziv dotika
 const HALL_IR = "ir/musikvereinsaal.wav"; // posnetek dvorane (Voxengo, prosto za uporabo, glej ir/LICENSE-voxengo.txt)
 
