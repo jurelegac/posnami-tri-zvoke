@@ -64,20 +64,15 @@ button:focus { outline: none; }
 
 /* ---------- Oktave (- +) ---------- */
 .oct {
-  top: 36px;
-  width: 12px;
-  height: 24px;
-  font: 20px/24px "Inter", system-ui, sans-serif;
+  top: 18px;
+  width: 28px;
+  height: 48px;
+  font: 40px/48px "Inter", system-ui, sans-serif;
   color: var(--white);
   text-align: left;
 }
-.oct::before { content: ""; position: absolute; inset: -2px -6px -6px -6px; } /* večja površina za prst */
+.oct::before { content: ""; position: absolute; inset: 0 -8px 0 -8px; } /* večja površina za prst */
 
-/* rdeč gumb nad - in +: posnemi znova; med snemanjem utripa */
-.rerec { top: 16px; width: 23px; height: 23px; border-radius: 50%; background: var(--red); }
-.rerec::before { content: ""; position: absolute; inset: -8px -6px -2px; }
-.rerec.recording { animation: blink 1s steps(2, start) infinite; }
-.rerec:active { transform: scale(.9); }
 .oct:active { transform: scale(.85); }
 
 /* ---------- Gumbi za snemanje zvokov ---------- */
@@ -286,8 +281,9 @@ button:focus { outline: none; }
   pointer-events: none;
 }
 #toast.show { opacity: 1; }
+.editing #toast { top: 610px; z-index: 60; }   /* pod odprtim oknom */
 
-/* ===== Okno po snemanju (Figma "pop up_sound", 320 × 265) ===== */
+/* ===== Okno zvoka (Figma "pop up_sound", 320 × 458) ===== */
 #editBack {
   position: absolute;
   inset: 0;
@@ -298,15 +294,15 @@ button:focus { outline: none; }
 #editor {
   position: absolute;
   left: 0;
-  top: 245px;                 /* sredina okvirja 755: (755 - 265) / 2 */
+  top: 148px;                 /* sredina okvirja 755: (755 - 458) / 2 */
   width: 320px;
-  height: 265px;
+  height: 458px;
   background: var(--white);
 }
 #editWave {
   position: absolute;
   left: 19px;
-  top: 43px;
+  top: 59px;
   width: 283px;
   height: 67px;
   background: var(--bg);
@@ -336,7 +332,7 @@ button:focus { outline: none; }
 #cutLine {
   position: absolute;
   left: 40px;
-  top: 176px;
+  top: 366px;
   width: 245px;
   height: 1px;
   background: var(--grey);
@@ -356,18 +352,18 @@ button:focus { outline: none; }
 }
 .cut-handle.drag span { background: #000; }
 /* trikotnika na drsniku: 35 × 35, kot v Figmi (vidni del), gumb je večji za prst */
-#cutStart, #cutEnd { top: 150px; width: 43px; height: 51px; }
+#cutStart, #cutEnd { top: 340px; width: 43px; height: 51px; }
 #cutStart span, #cutEnd span { top: 8px; width: 35px; height: 35px; }
 #cutStart span { right: 0; clip-path: polygon(25% 6.7%, 100% 50%, 25% 93.3%); }
 #cutEnd span { left: 0; clip-path: polygon(75% 6.7%, 0 50%, 75% 93.3%); }
 #cutStart { margin-left: -8px; }
 /* trikotnik za izzven: 24 × 24, vrh kaže na mesto, kjer zvok začne pojenjati */
-#cutFade { top: 110px; width: 40px; height: 34px; margin-left: -20px; }
+#cutFade { top: 126px; width: 40px; height: 34px; margin-left: -20px; }
 #cutFade span { left: 8px; top: 0; width: 24px; height: 24px; clip-path: polygon(50% 0, 93.3% 75%, 6.7% 75%); }
 #cutOk {
   position: absolute;
   left: 144px;
-  top: 208px;
+  top: 398px;
   width: 33px;
   height: 33px;
   padding: 0;
@@ -378,3 +374,36 @@ button:focus { outline: none; }
   color: #000;
 }
 #cutOk:active { background: #000; color: var(--white); }
+
+#editRec {
+  position: absolute;
+  left: 149px;
+  top: 23px;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: var(--red);
+}
+#editRec::before { content: ""; position: absolute; inset: -14px -20px -10px; }   /* večja površina za prst */
+#editRec:active { transform: scale(.9); }
+#editor.recording #editRec { animation: blink 1s steps(2, start) infinite; }
+#editor.recording #editWave > * { visibility: hidden; }   /* med snemanjem je polje prazno */
+#editTimer {
+  position: absolute;
+  left: 134px;
+  top: 135px;
+  margin: 0;
+  font: 12px/15px "Inter", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--bg);
+}
+.sample {
+  position: absolute;
+  width: 67px;
+  height: 67px;
+  border-radius: 50%;
+  background: var(--grey);
+}
+.sample svg { display: block; }
+.sample:active { transform: scale(.95); }
+.sample.on { box-shadow: 0 0 0 2.5px var(--bg); }   /* izbran sampel */

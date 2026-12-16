@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 
   <!-- Tone.js: zvočni pogon (vzorčevalnik, ovojnica, filtri, efekti, takt) -->
   <script src="https://unpkg.com/tone@15.1.22/build/Tone.js"></script>
@@ -24,17 +24,12 @@
 <body>
   <main id="app" aria-label="Ustvarjalec ritmov">
     <!-- Oktava vsakega zvoka: - dol, + gor (začne pri C4) -->
-    <button class="oct" data-track="0" data-dir="-1" style="left:32px"  aria-label="Zvok 1 oktavo nižje">-</button>
-    <button class="oct" data-track="0" data-dir="1"  style="left:71px"  aria-label="Zvok 1 oktavo višje">+</button>
-    <button class="oct" data-track="1" data-dir="-1" style="left:130px" aria-label="Zvok 2 oktavo nižje">-</button>
-    <button class="oct" data-track="1" data-dir="1"  style="left:169px" aria-label="Zvok 2 oktavo višje">+</button>
-    <button class="oct" data-track="2" data-dir="-1" style="left:229px" aria-label="Zvok 3 oktavo nižje">-</button>
-    <button class="oct" data-track="2" data-dir="1"  style="left:268px" aria-label="Zvok 3 oktavo višje">+</button>
-
-    <!-- Rdeč gumb nad - in +: posnemi nov zvok namesto trenutnega (nastavitve ostanejo) -->
-    <button class="rerec" style="left:46px"  aria-label="Zvok 1 posnemi znova"></button>
-    <button class="rerec" style="left:145px" aria-label="Zvok 2 posnemi znova"></button>
-    <button class="rerec" style="left:242px" aria-label="Zvok 3 posnemi znova"></button>
+    <button class="oct" data-track="0" data-dir="-1" style="left:22px"  aria-label="Zvok 1 oktavo nižje">-</button>
+    <button class="oct" data-track="0" data-dir="1"  style="left:70px"  aria-label="Zvok 1 oktavo višje">+</button>
+    <button class="oct" data-track="1" data-dir="-1" style="left:119px" aria-label="Zvok 2 oktavo nižje">-</button>
+    <button class="oct" data-track="1" data-dir="1"  style="left:167px" aria-label="Zvok 2 oktavo višje">+</button>
+    <button class="oct" data-track="2" data-dir="-1" style="left:219px" aria-label="Zvok 3 oktavo nižje">-</button>
+    <button class="oct" data-track="2" data-dir="1"  style="left:267px" aria-label="Zvok 3 oktavo višje">+</button>
 
     <!-- Trije gumbi za snemanje: krog, trikotnik, kvadrat -->
     <button class="shape" id="shape0" aria-label="Zvok 1 (krog)">
@@ -120,9 +115,10 @@
     <p class="label fx-label" style="left:226px;top:719px">nazaj</p>
     <p class="label fx-label" style="left:267px;top:719px">pošast</p>
 
-    <!-- Okno po snemanju (Figma "pop up_sound"): izreži del posnetka in nastavi izzven -->
+    <!-- Okno zvoka (Figma "pop up_sound"): posnemi ali izberi sampel, izreži in nastavi izzven -->
     <div id="editBack" hidden>
-      <div id="editor" role="dialog" aria-label="Izreži posnetek">
+      <div id="editor" role="dialog" aria-label="Okno zvoka">
+        <button id="editRec" aria-label="Posnemi zvok"></button>
         <div id="editWave" aria-label="Poslušaj izrezani del">
           <div id="waveDraw"></div>
           <div class="cut-dim" id="dimL"></div>
@@ -130,6 +126,13 @@
           <svg id="fadeShape" viewBox="0 0 283 67" preserveAspectRatio="none"><polygon points="0,0 0,0 0,0"/></svg>
         </div>
         <button class="cut-handle" id="cutFade" aria-label="Izzven – povleci levo"><span></span></button>
+        <p id="editTimer">00:00:00</p>
+        <button class="sample" data-sample="kick" style="left:19px;top:169px" aria-label="Kick"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><rect x="19" y="20" width="28" height="28" fill="#f200ff"/><ellipse cx="46.5" cy="34" rx="8.5" ry="14"/><ellipse cx="19" cy="34" rx="2" ry="14"/></svg></button>
+        <button class="sample" data-sample="snare" style="left:127px;top:169px" aria-label="Snare"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><rect x="19" y="28" width="28" height="12" fill="#f200ff"/><ellipse cx="33" cy="28" rx="14" ry="3"/><ellipse cx="33" cy="40" rx="14" ry="3"/></svg></button>
+        <button class="sample" data-sample="hihat" style="left:235px;top:169px" aria-label="Hi-hat"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><ellipse cx="33" cy="34" rx="14" ry="3"/></svg></button>
+        <button class="sample" data-sample="bass" style="left:19px;top:255px" aria-label="Bas"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><path d="M11 27.5H55M11 34.5H55M11 41.5H55" stroke="#000"/></svg></button>
+        <button class="sample" data-sample="synth" style="left:127px;top:255px" aria-label="Synth"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><path d="M21 20h7v28h-7zM30 20h7v28h-7zM39 20h7v28h-7z" fill="#f200ff"/><path d="M26 20h6v18h-6zM35 20h6v18h-6z" fill="#fff"/></svg></button>
+        <button class="sample" data-sample="melody" style="left:235px;top:255px" aria-label="Melodija"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><path d="M26.5 19V40M35.5 19V47M46.5 19V33" stroke="#000"/><g fill="#f200ff"><ellipse cx="24" cy="39.5" rx="4" ry="1.5"/><ellipse cx="33" cy="46.5" rx="4" ry="1.5"/><ellipse cx="44" cy="32.5" rx="4" ry="1.5"/></g></svg></button>
         <div id="cutLine"></div>
         <button class="cut-handle" id="cutStart" aria-label="Začetek zvoka"><span></span></button>
         <button class="cut-handle" id="cutEnd" aria-label="Konec zvoka"><span></span></button>
@@ -138,6 +141,6 @@
     </div>
   </main>
 
-  <script type="module" src="app.js?v=13"></script>
+  <script type="module" src="app.js?v=14"></script>
 </body>
 </html>

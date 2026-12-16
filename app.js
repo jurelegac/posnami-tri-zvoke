@@ -28,7 +28,19 @@ const NAMES = ["krog", "trikotnik", "kvadrat"];
 
 // Zamenjava zvoka z rdečim gumbom
 const QUANTIZE = "step";                // "step" = nov zvok nastopi na naslednji korak, "row" = na začetku vrstice
-const UNDO_PRESS_MS = 600;              // dolg pritisk na rdeč gumb = vrni prejšnji zvok
+const UNDO_PRESS_MS = 600;              // dolg pritisk na lik = vrni prejšnji zvok
+
+// Šest osnovnih zvokov v oknu (vrstni red kot v Figmi). Datoteko zamenjaš v mapi samples/.
+// drum: pri spremembi višine se spremeni tudi dolžina (udarec ostane oster).
+// notes: vsak od osmih korakov ima svoj ton (poltoni od osnovnega).
+const SAMPLES = {
+  kick:   { url: "samples/kick.wav",  drum: true },
+  snare:  { url: "samples/snare.wav", drum: true },
+  hihat:  { url: "samples/hihat.wav", drum: true },
+  bass:   { url: "samples/bass.wav" },
+  synth:  { url: "samples/synth.wav" },
+  melody: { url: "samples/melody.wav", notes: [0, 7, 4, 9, 7, 2, 4, 0] },
+};
 
 // Mikrofon
 const MIC_STAYS_OPEN = false;           // true = mikrofon ostane odprt po prvem snemanju (iPhone ne preklaplja
@@ -173,6 +185,7 @@ function makeTrack(r) {
   return {
     r, input, hp, lp, fx, feedback, fader, reverbSend,
     fwd: null, rev: null,                // posnetek naprej in obrnjen
+    notes: null, drum: false, cut: null, // glej soundOf
     voices: [],                          // bazen glasov (ovojnic)
     held: new Map(),                     // MIDI tipke, ki so pritisnjene
     loop: null, step: 0, els: {},
@@ -210,6 +223,10 @@ function rate(t, note) {
   return Math.pow(2, semitones(t, note) / 12);
 }
 
+// Zrnca samo, ko se višina res spremeni; originalna višina in bobni igrajo posnetek nedotaknjen.
+const usesGrain = (t, note) => PITCH_MODE === "grain" && !t.drum && semitones(t, note) !== 0;
+const soundLength = (t, buf, note = MIDI_ROOT) => (usesGrain(t, note) ? buf.duration : buf.duration / rate(t, note));
+
 // Prost glas iz bazena; če so vsi zasedeni, vzame najstarejšega (kot polifonija v Abletonu).
 function takeVoice(t, time) {
   let v = t.voices.find((x) => !x.src);
@@ -238,7 +255,8 @@ function trigger(t, time, { note = MIDI_ROOT, velocity = 1, duration } = {}) {
     release: expTime(k.release, KNOBS.release),
   });
   // "tape": hitrost predvajanja = višina. "grain": zrnca ohranijo dolžino, višina se spremeni posebej.
-  const src = PITCH_MODE === "grain"
+  const grain = usesGrain(t, note);
+  const src = grain
     ? new Tone.GrainPlayer({ url: buf, grainSize: 0.08, overlap: 0.04, detune: 100 * semitones(t, note) })
     : new Tone.ToneBufferSource({ url: buf, playbackRate: rate(t, note), fadeOut: 0.004 });
   src.connect(v.env);
@@ -246,7 +264,7 @@ function trigger(t, time, { note = MIDI_ROOT, velocity = 1, duration } = {}) {
     setTimeout(() => src.dispose(), 50);
     if (v.src === src) v.src = null;
   };
-  if (PITCH_MODE === "grain") src.onstop = done;
+  if (grain) src.onstop = done;
   else src.onended = done;
   src.start(time);
   v.env.triggerAttack(time, velocity);
@@ -272,7 +290,7 @@ function stopAll(t) {
 // Predogled (tap na lik, efekt, oktavo): cel posnetek z ovojnico.
 function preview(t) {
   const buf = t.on.nazaj ? t.rev : t.fwd;
-  if (buf) trigger(t, Tone.immediate(), { duration: PITCH_MODE === "grain" ? buf.duration : buf.duration / rate(t, MIDI_ROOT) });
+  if (buf) trigger(t, Tone.immediate(), { duration: soundLength(t, buf) });
 }
 
 // ================= Sekvencer =================
@@ -294,20 +312,22 @@ tracks.forEach((t) => {
     // kvantizirano: nov zvok nastopi točno na korak (ali na začetku vrstice); prvi posnetek takoj na korak
     if (t.pending && (QUANTIZE === "step" || s === 0 || !t.fwd)) swapSound(t, time);
     const play = !!t.fwd && t.steps[s];
-    if (play) trigger(t, time, { duration: stepSeconds(t) * 0.98 });
+    if (play) trigger(t, time, { note: MIDI_ROOT + (t.notes ? t.notes[s] : 0), duration: stepSeconds(t) * 0.98 });
     Tone.getDraw().schedule(() => showStep(t, s, play), time);
   }, stepSeconds(t)).start(0);
   updateTiming(t);
 });
+
+// Zvok kanala: posnetek naprej/nazaj, toni melodije, vrsta in cel posnetek z mesti reza (za okno).
+const soundOf = ({ fwd, rev, notes = null, drum = false, cut = null }) => ({ fwd, rev, notes, drum, cut });
 
 // Zamenjava zvoka (kot "launch quantization" v Abletonu): nov posnetek čaka na naslednji
 // korak kanala. Glasovi, ki že zvenijo, se izzvenijo s starim zvokom – brez reza in klika.
 function swapSound(t, time) {
   const bufs = t.pending;
   t.pending = null;
-  if (t.fwd) t.prev = { fwd: t.fwd, rev: t.rev };   // za vrnitev z dolgim pritiskom
-  t.fwd = bufs.fwd;
-  t.rev = bufs.rev;
+  if (t.fwd) t.prev = soundOf(t);              // za vrnitev z dolgim pritiskom
+  Object.assign(t, soundOf(bufs));
   Tone.getDraw().schedule(() => {
     shapeEls[t.r].classList.add("has-sound");
     flash(shapeEls[t.r], "swap", 350);   // lik utripne v trenutku zamenjave
@@ -386,7 +406,7 @@ loadTaps().catch((err) => console.warn(err));
 const $ = (id) => document.getElementById(id);
 const appEl = $("app");
 const shapeEls = [0, 1, 2].map((i) => $("shape" + i));
-const recTimer = $("recTimer");
+const recTimer = $("recTimer"), editTimer = $("editTimer");
 const mixTimer = $("mixTimer");
 const bpmSlider = $("bpm");
 const bpmInput = $("bpmInput");
@@ -539,12 +559,18 @@ async function startMicRecording(r) {
     console.warn(err);
     return;
   }
+  if (edit?.r !== r) {                   // okno se je medtem zaprlo
+    closeMic();
+    micBusy = false;
+    setAudioSession("playback");
+    return;
+  }
   // star zvok igra naprej, dokler ga nov ne zamenja – glasba ne zastane
   micTap.start();
   micRec = { track: r, t0: performance.now(), timeout: setTimeout(stopMicRecording, MAX_REC_SEC * 1000) };
   micBusy = false;
   shapeEls[r].classList.add("recording");
-  rerecEls[r].classList.add("recording");
+  editorEl.classList.add("recording");
   tickTimers();
 }
 
@@ -555,7 +581,7 @@ async function stopMicRecording() {
   micRec = null;
   micBusy = true;
   shapeEls[r].classList.remove("recording");
-  rerecEls[r].classList.remove("recording");
+  editorEl.classList.remove("recording");
   const gen = resetGen;
   try {
     const [data] = await micTap.stop();
@@ -566,8 +592,7 @@ async function stopMicRecording() {
     if (gen !== resetGen) return;
     const bufs = prepareRecording(data, Tone.getContext().sampleRate);
     if (!bufs) { toast("Posnetek je prekratek"); return; }
-    select(r);
-    openEditor(r, bufs);                 // star zvok igra naprej; nov nastopi šele ob OK
+    if (edit?.r === r) loadSound(bufs);  // star zvok igra naprej; nov nastopi šele ob OK
   } catch (err) {
     toast("Snemanje ni uspelo");
     console.warn(err);
@@ -576,11 +601,25 @@ async function stopMicRecording() {
   }
 }
 
+// Zavrže snemanje (okno zaprto, izbran sampel ali reset).
+function cancelMicRecording() {
+  if (!micRec) return;
+  clearTimeout(micRec.timeout);
+  shapeEls[micRec.track].classList.remove("recording");
+  editorEl.classList.remove("recording");
+  micRec = null;
+  micTap.stop();
+  if (!MIC_STAYS_OPEN) {
+    closeMic();
+    setAudioSession("playback");
+  }
+}
+
 // Obdelava posnetka kot v studiu:
 // 1) odstrani enosmerno napetost (DC) in brnenje pod 80 Hz, 2) vrata za šum utišajo sobo med
 // zvoki in na koncu, 3) odreže tišino spredaj (zvok zaigra točno na korak) in zadaj, 4) največ 3 s,
 // 5) izenači glasnost po občutku (RMS), da sta star in nov zvok enako glasna, vrh največ -1 dBFS,
-// 6) kratki prehodi na robovih, da ni klikov. Vrne posnetek naprej in obrnjenega (za "nazaj").
+// 6) kratki prehodi na robovih, da ni klikov. Vrne cel obdelan posnetek; reže ga okno.
 function prepareRecording(data, sr) {
   if (!data || data.length < sr * 0.02) return null;
   let mean = 0;
@@ -608,15 +647,15 @@ function prepareRecording(data, sr) {
   const gain = peak > 0 ? Math.min(REC.loudness / Math.max(loud, 1e-6), REC.peak / peak, REC.maxGain) : 1;
   const raw = new Float32Array(len);   // obdelan cel posnetek – iz njega okno reže (original ostane)
   for (let i = 0; i < len; i++) raw[i] = data[start + i] * gain;
-  return { ...cutSound(raw, sr), raw, sr };
+  return { raw, sr };
 }
 
 // Izreže del posnetka [start, end) v sekundah in doda izzven (zadnjih `fade` sekund pojenja).
 // Kratka prehoda na robovih (3 ms / 15 ms) preprečita klik. Vrne posnetek naprej in obrnjenega.
-function cutSound(raw, sr, start = 0, end = raw.length / sr, fade = 0) {
+function cutSound(raw, sr, start = 0, end = raw.length / sr, fade = 0, edgeIn = 0.003) {
   const from = Math.max(0, Math.round(start * sr));
   const len = Math.max(1, Math.min(raw.length, Math.round(end * sr)) - from);
-  const fadeIn = Math.min(len >> 2, Math.round(sr * 0.003));
+  const fadeIn = Math.min(len >> 2, Math.round(sr * edgeIn));
   const edge = Math.min(len >> 2, Math.round(sr * 0.015));
   const fadeLen = Math.min(len, Math.round(fade * sr));
   const ctx = Tone.getContext();
@@ -680,42 +719,19 @@ function loudness(x, from, to, sr) {
   return best;
 }
 
-// Med snemanjem: tap na isti lik ali njegovo rdečo pikico ustavi snemanje.
-function toggleRecording(r) {
-  if (micRec) {
-    if (micRec.track === r) stopMicRecording();
-    else toast("Najprej ustavi trenutno snemanje");
-    return true;
-  }
-  return micBusy;
-}
-
-// Tap na prazen lik = snemaj. Tap na posnet lik = izberi + predvajaj.
+// Tap na lik = izberi zvok in odpri okno. Dolg pritisk = vrni prejšnji zvok.
 shapeEls.forEach((el, r) => {
-  el.addEventListener("click", () => {
-    if (toggleRecording(r)) return;
-    if (!tracks[r].fwd) startMicRecording(r);
-    else { select(r); preview(tracks[r]); }
-  });
-});
-
-// Rdeč gumb nad - in + = posnemi nov zvok, ki zamenja trenutnega. Ritem teče naprej,
-// vse nastavitve (ADSR, filter, efekti, tempo, koraki …) ostanejo.
-const rerecEls = [...document.querySelectorAll(".rerec")];
-rerecEls.forEach((el, r) => {
   let timer = null, long = false;
   el.addEventListener("pointerdown", () => {
     long = false;
     clearTimeout(timer);
-    if (!micRec && !micBusy) timer = setTimeout(() => { long = true; undoSound(r); }, UNDO_PRESS_MS);
+    if (tracks[r].prev) timer = setTimeout(() => { long = true; undoSound(r); }, UNDO_PRESS_MS);
   });
   const cancel = () => clearTimeout(timer);
   ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => el.addEventListener(ev, cancel));
   el.addEventListener("click", () => {
     if (long) { long = false; return; }  // dolg pritisk je že vrnil prejšnji zvok
-    if (toggleRecording(r)) return;
-    select(r);
-    startMicRecording(r);
+    if (!micBusy) openEditor(r);
   });
 });
 
@@ -738,7 +754,7 @@ function applyKnob(t, k) {
   if (k === "pitch") {
     t.voices.forEach((x) => {
       if (!x.src) return;
-      if (PITCH_MODE === "grain") x.src.detune = 100 * semitones(t, x.note);
+      if (x.src instanceof Tone.GrainPlayer) x.src.detune = 100 * semitones(t, x.note);
       else x.src.playbackRate.rampTo(rate(t, x.note), 0.02);
     });
   } else if (k === "filter") {
@@ -998,10 +1014,12 @@ stopBtn.addEventListener("click", () => {
   else { startPlayback(); toast("Igra naprej"); }
 });
 
-// ================= Okno po snemanju: rezanje in izzven =================
-// Figma "pop up_sound". Roza polje = slika posnetka (wavesurfer.js). Trikotnika na drsniku
-// določata začetek in konec, mali trikotnik pod sliko pa, kje zvok začne pojenjati (izzven).
+// ================= Okno zvoka: snemanje, sampli, rezanje in izzven =================
+// Figma "pop up_sound". Odpre ga tap na lik. Rdeč gumb posname zvok, šest sličic naloži sampel.
+// Roza polje = slika zvoka (wavesurfer.js). Trikotnika na drsniku določata začetek in konec,
+// mali trikotnik pod sliko pa, kje zvok začne pojenjati (izzven).
 // Ob vsakem spustu ročaja zaigra izrezani del; ob OK se nov zvok kvantizirano zamenja.
+// Tap zunaj okna ga zapre brez spremembe.
 const CUT = {
   waveX: 19, waveW: 283,        // roza polje v oknu (sekunde → pike za sliko in izzven)
   tipMin: 46, tipMax: 277,      // konici trikotnikov na drsniku: 0 s … konec posnetka
@@ -1010,13 +1028,27 @@ const CUT = {
 };
 const editBack = $("editBack"), editorEl = $("editor");
 const cutEls = { start: $("cutStart"), end: $("cutEnd"), fade: $("cutFade") };
-let edit = null;   // { r, raw, sr, dur, start, end, fade, ws }
+const sampleEls = [...document.querySelectorAll(".sample")];
+// { r, raw, sr, dur, start, end, fade, sample, changed, ws }; raw = null, dokler ni zvoka
+let edit = null;
 
-function openEditor(r, bufs) {
+function openEditor(r) {
   closeEditor();
-  const dur = bufs.raw.length / bufs.sr;
-  edit = { r, raw: bufs.raw, sr: bufs.sr, dur, start: 0, end: dur, fade: 0, ws: null };
+  select(r);
+  edit = { r, raw: null, sr: 0, dur: 1, start: 0, end: 1, fade: 0, sample: null, changed: false, ws: null };
+  editTimer.textContent = "00:00:00";
   editBack.hidden = false;
+  appEl.classList.add("editing");        // obvestila se pokažejo pod oknom
+  const now = (tracks[r].pending ?? tracks[r]).cut;
+  if (now) loadSound(now, false);        // obstoječ zvok lahko režeš naprej
+  else drawCut();
+}
+
+// Naloži posnetek ali sampel v okno; changed = ob OK zamenja zvok kanala.
+function loadSound({ raw, sr, start = 0, end = raw.length / sr, fade = 0, sample = null }, changed = true) {
+  stopPreview();
+  edit.ws?.destroy();
+  Object.assign(edit, { raw, sr, dur: raw.length / sr, start, end, fade, sample, changed });
   edit.ws = WaveSurfer.create({
     container: $("waveDraw"),
     height: 67,
@@ -1025,8 +1057,8 @@ function openEditor(r, bufs) {
     cursorWidth: 0,
     interact: false,
     normalize: true,
-    peaks: [bufs.raw],
-    duration: dur,
+    peaks: [raw],
+    duration: edit.dur,
   });
   drawCut();
   playCut();
@@ -1034,13 +1066,66 @@ function openEditor(r, bufs) {
 
 function closeEditor() {
   if (!edit) return;
+  cancelMicRecording();
+  stopPreview();
   edit.ws?.destroy();
   edit = null;
   editBack.hidden = true;
+  appEl.classList.remove("editing");
+}
+
+// Samplov ne čistimo kot mikrofon (rez basov bi oslabil kick in bass), izenačimo le glasnost.
+const sampleCache = {};
+function getSample(name) {
+  sampleCache[name] ??= Tone.ToneAudioBuffer.load(SAMPLES[name].url).then((buf) => {
+    const raw = buf.getChannelData(0).slice();
+    let peak = 0;
+    for (const v of raw) peak = Math.max(peak, Math.abs(v));
+    const gain = Math.min(REC.loudness / loudness(raw, 0, raw.length, buf.sampleRate), REC.peak / peak);
+    for (let i = 0; i < raw.length; i++) raw[i] *= gain;
+    return { raw, sr: buf.sampleRate, sample: name };
+  }).catch((err) => { delete sampleCache[name]; throw err; });
+  return sampleCache[name];
+}
+Object.keys(SAMPLES).forEach((name) => getSample(name).catch(() => {}));   // pripravi vnaprej
+
+sampleEls.forEach((el) => {
+  el.addEventListener("click", async () => {
+    if (!edit || micBusy) return;
+    cancelMicRecording();
+    const mine = edit;
+    mine.wanted = el.dataset.sample;     // ob hitrih dotikih velja zadnji
+    try {
+      const snd = await getSample(el.dataset.sample);
+      if (edit === mine && mine.wanted === snd.sample && !micRec && !micBusy) loadSound(snd);
+    } catch (err) {
+      toast("Sampla ni mogoče naložiti");
+      console.warn(err);
+    }
+  });
+});
+
+$("editRec").addEventListener("click", () => {
+  if (!edit || micBusy) return;
+  if (micRec) { stopMicRecording(); return; }
+  edit.wanted = null;
+  stopPreview();
+  startMicRecording(edit.r);
+});
+
+// Zvok, kot je nastavljen v oknu (glej soundOf).
+function editedSound() {
+  const { raw, sr, start, end, fade, sample } = edit;
+  const { notes, drum } = SAMPLES[sample] ?? {};
+  return {
+    ...cutSound(raw, sr, start, end, fade, sample && start === 0 ? 0 : undefined),   // udarec bobna ostane oster
+    notes, drum, cut: { raw, sr, start, end, fade, sample },
+  };
 }
 
 function drawCut() {
-  const { dur, start, end, fade } = edit;
+  const { dur, start, end, fade, sample } = edit;
+  sampleEls.forEach((el) => el.classList.toggle("on", el.dataset.sample === sample));
   const wx = (sec) => (sec / dur) * CUT.waveW;                       // v roza polju
   const tip = (sec) => CUT.tipMin + (sec / dur) * (CUT.tipMax - CUT.tipMin);
   $("dimL").style.width = `${wx(start)}px`;
@@ -1058,6 +1143,8 @@ function drawCut() {
 // Premakne ročaj na čas `sec`; meje: začetek < konec, izzven znotraj izreza.
 function moveCut(which, sec) {
   const e = edit;
+  if (!e.raw) return;
+  e.changed = true;
   if (which === "start") e.start = Math.min(Math.max(0, sec), e.end - CUT.minSec);
   if (which === "end") e.end = Math.max(Math.min(e.dur, sec), e.start + CUT.minSec);
   if (which === "fade") e.fade = e.end - Math.min(Math.max(sec, e.start), e.end);
@@ -1066,15 +1153,26 @@ function moveCut(which, sec) {
 }
 
 // Izrezani del zaigra skozi kanal (ADSR, višina, efekti) – tako, kot bo zvenel v ritmu.
+// Melodija zaigra svojih osem tonov. Ustavi se le prejšnji predogled, ritem igra naprej.
+let pv = { voice: null, src: null, timer: 0 };
+function stopPreview() {
+  clearTimeout(pv.timer);
+  if (pv.src && pv.voice.src === pv.src) releaseVoice(pv.voice, Tone.immediate());
+  pv = { voice: null, src: null, timer: 0 };
+}
+
 function playCut() {
-  if (!edit) return;
-  const t = tracks[edit.r];
-  const bufs = cutSound(edit.raw, edit.sr, edit.start, edit.end, edit.fade);
-  const buf = t.on.nazaj ? bufs.rev : bufs.fwd;
-  // ustavi le prejšnji predogled (če glasu medtem ni prevzel ritem), ritem igra naprej
-  if (edit.pv && edit.pv.src && edit.pv.src === edit.pvSrc) releaseVoice(edit.pv, Tone.immediate());
-  edit.pv = trigger({ ...t, ...bufs }, Tone.immediate(), { duration: PITCH_MODE === "grain" ? buf.duration : buf.duration / rate(t, MIDI_ROOT) });
-  edit.pvSrc = edit.pv?.src;
+  if (!edit?.raw || micRec || micBusy) return;
+  stopPreview();
+  const t = { ...tracks[edit.r], ...soundOf(editedSound()) };
+  const buf = t.on.nazaj ? t.rev : t.fwd;
+  const play = (i) => {
+    const note = MIDI_ROOT + (t.notes ? t.notes[i] : 0);
+    pv.voice = trigger(t, Tone.immediate(), { note, duration: t.notes ? 0.22 : soundLength(t, buf, note) });
+    pv.src = pv.voice.src;
+    if (t.notes && i + 1 < t.notes.length) pv.timer = setTimeout(play, 240, i + 1);
+  };
+  play(0);
 }
 
 Object.entries(cutEls).forEach(([which, el]) => {
@@ -1093,7 +1191,7 @@ Object.entries(cutEls).forEach(([which, el]) => {
     return CUT.tipMin + ((which === "start" ? e.start : e.end) / e.dur) * (CUT.tipMax - CUT.tipMin);
   };
   el.addEventListener("pointerdown", (e) => {
-    if (!edit) return;
+    if (!edit?.raw || micRec) return;
     el.setPointerCapture(e.pointerId);
     grab = handleX() - localX(e);                      // ročaj ne skoči pod prst
     el.classList.add("drag");
@@ -1109,7 +1207,7 @@ Object.entries(cutEls).forEach(([which, el]) => {
   el.addEventListener("pointerup", end);
   el.addEventListener("pointercancel", end);
   el.addEventListener("keydown", (e) => {
-    if (!edit || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    if (!edit?.raw || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
     e.preventDefault();
     const d = (e.key === "ArrowLeft" ? -1 : 1) * CUT.keyStep * edit.dur;
     const now = which === "fade" ? edit.end - edit.fade : edit[which];
@@ -1121,24 +1219,22 @@ Object.entries(cutEls).forEach(([which, el]) => {
 $("editWave").addEventListener("click", playCut);    // tap na sliko = poslušaj
 
 $("cutOk").addEventListener("click", () => {
-  if (!edit) return;
-  const { r, raw, sr, start, end, fade } = edit;
+  if (!edit || micBusy) return;
+  if (micRec) { stopMicRecording(); return; }   // najprej konča snemanje in pokaže posnetek
+  const { r, changed, raw } = edit;
+  const snd = raw && changed ? editedSound() : null;
   closeEditor();
-  queueSound(r, cutSound(raw, sr, start, end, fade));
+  if (snd) queueSound(r, snd);
   select(r);
 });
+
+editBack.addEventListener("click", (e) => { if (e.target === editBack) closeEditor(); });
 
 // ================= Reset =================
 // Pobriše posnetke in vrne vse nastavitve vseh treh zvokov na začetek; prekine snemanje.
 $("reset").addEventListener("click", () => {
   resetGen++;
   closeEditor();
-  if (micRec) {
-    clearTimeout(micRec.timeout);
-    micRec = null;
-    micTap.stop();
-    setAudioSession("playback");
-  }
   closeMic();
   if (mixRec) {
     mixRec = null;
@@ -1149,7 +1245,7 @@ $("reset").addEventListener("click", () => {
 
   tracks.forEach((t, r) => {
     stopAll(t);
-    t.fwd = t.rev = t.pending = t.prev = null;
+    Object.assign(t, soundOf({ fwd: null, rev: null }), { pending: null, prev: null });
     Object.assign(t, defaults());
     t.step = 0;
     t.els.steps.forEach((el) => el.classList.remove("off"));
@@ -1159,7 +1255,6 @@ $("reset").addEventListener("click", () => {
     EFFECTS.forEach((name) => applyEffect(t, name));
     updateTiming(t);
     shapeEls[r].classList.remove("recording", "has-sound", "selected");
-    rerecEls[r].classList.remove("recording");
     movePlayhead(t, 0);
   });
   startPlayback();                       // po resetu začne znova (prazno)
@@ -1181,7 +1276,7 @@ function tickTimers() {
   rafOn = true;
   const loop = () => {
     const now = performance.now();
-    if (micRec) recTimer.textContent = fmt(Math.min(now - micRec.t0, MAX_REC_SEC * 1000));
+    if (micRec) recTimer.textContent = editTimer.textContent = fmt(Math.min(now - micRec.t0, MAX_REC_SEC * 1000));
     if (mixRec) mixTimer.textContent = fmt(now - mixRec.t0);
     if (micRec || mixRec) requestAnimationFrame(loop);
     else rafOn = false;
@@ -1214,12 +1309,13 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 // Samo za preizkušanje (naslov s ?test): window.__rhythm.loadTestTone(0)
 if (new URLSearchParams(location.search).has("test")) {
   window.__rhythm = {
-    tracks, clipper, trigger, noteOn, noteOff, prepareRecording, queueSound, undoSound, reverb, cutSound, openEditor, moveCut, getEdit: () => edit,
+    tracks, clipper, trigger, noteOn, noteOff, prepareRecording, queueSound, undoSound, reverb, cutSound, openEditor, loadSound, moveCut, getSample, stepSeconds, getEdit: () => edit,
     async loadTestTone(r, freq = 220 * (r + 1)) {
       const sr = Tone.getContext().sampleRate;
       const data = new Float32Array(Math.round(sr * 0.4));
       for (let i = 0; i < data.length; i++) data[i] = 0.05 * Math.sin((2 * Math.PI * freq * i) / sr) * Math.exp(-i / (sr * 0.15));
-      Object.assign(tracks[r], prepareRecording(data, sr));
+      const cut = prepareRecording(data, sr);
+      Object.assign(tracks[r], soundOf({ ...cutSound(cut.raw, sr), cut }));
       shapeEls[r].classList.add("has-sound");
       select(r);
       refreshRows();

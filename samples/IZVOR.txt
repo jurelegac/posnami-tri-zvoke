@@ -1,0 +1,5 @@
+kick.wav, snare.wav, hihat.wav
+  LinnDrum LM-2 iz zbirke Sampled (https://oramics.github.io/sampled/DM/LM-2/), tam označeno kot Public Domain.
+  Izvorne datoteke: kick.wav, snare-m.wav, hihat-closed.wav.
+bass.wav (C2), synth.wav (C4), melody.wav (C5)
+  Ustvarjeno za to aplikacijo s Tone.js.
