@@ -29,6 +29,7 @@ const NAMES = ["krog", "trikotnik", "kvadrat"];
 // Zamenjava zvoka z rdečim gumbom
 const QUANTIZE = "step";                // "step" = nov zvok nastopi na naslednji korak, "row" = na začetku vrstice
 const UNDO_PRESS_MS = 600;              // dolg pritisk na lik = vrni prejšnji zvok
+const DOUBLE_TAP_MS = 400;              // dva hitra dotika na lik v tem času = odpri okno zvoka
 
 // Šest osnovnih zvokov v oknu (vrstni red kot v Figmi). Datoteko zamenjaš v mapi samples/.
 // drum: pri spremembi višine se spremeni tudi dolžina (udarec ostane oster).
@@ -330,6 +331,7 @@ function swapSound(t, time) {
   Object.assign(t, soundOf(bufs));
   Tone.getDraw().schedule(() => {
     shapeEls[t.r].classList.add("has-sound");
+    shapeEls[t.r].classList.toggle("selected", selected === t.r);
     flash(shapeEls[t.r], "swap", 350);   // lik utripne v trenutku zamenjave
     refreshRows();
   }, time);
@@ -719,7 +721,9 @@ function loudness(x, from, to, sr) {
   return best;
 }
 
-// Tap na lik = izberi zvok in odpri okno. Dolg pritisk = vrni prejšnji zvok.
+// Prazen lik: tap odpre okno. Lik z zvokom: tap ga izbere in zaigra, dva hitra tapa odpreta okno.
+// Dolg pritisk = vrni prejšnji zvok.
+let lastTap = { r: -1, at: 0 };
 shapeEls.forEach((el, r) => {
   let timer = null, long = false;
   el.addEventListener("pointerdown", () => {
@@ -731,7 +735,12 @@ shapeEls.forEach((el, r) => {
   ["pointerup", "pointerleave", "pointercancel"].forEach((ev) => el.addEventListener(ev, cancel));
   el.addEventListener("click", () => {
     if (long) { long = false; return; }  // dolg pritisk je že vrnil prejšnji zvok
-    if (!micBusy) openEditor(r);
+    if (micBusy) return;
+    const t = tracks[r], now = performance.now();
+    const double = lastTap.r === r && now - lastTap.at < DOUBLE_TAP_MS;
+    lastTap = { r, at: now };
+    if (double || !(t.fwd || t.pending)) { lastTap.r = -1; openEditor(r); }
+    else { select(r); preview(t); }
   });
 });
 
@@ -1061,7 +1070,7 @@ function loadSound({ raw, sr, start = 0, end = raw.length / sr, fade = 0, sample
     duration: edit.dur,
   });
   drawCut();
-  playCut();
+  if (changed) playCut();                // obstoječ zvok je zaigral že ob dotiku lika
 }
 
 function closeEditor() {
