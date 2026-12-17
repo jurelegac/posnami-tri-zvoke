@@ -35,6 +35,13 @@ const DOUBLE_TAP_MS = 400;              // dva hitra dotika na lik v tem času =
 const FADE_STEPS = 4;                    // koliko korakov traja prehod (0 = takojšnja zamenjava)
 const FADE_MAX_SEC = 8;                  // pri počasnem tempu manj korakov, da prehod ne traja predolgo
 
+// Gumb R (naključje): vsakih nekaj taktov (4/4) sam prižge ali ugasne nekaj krogcev v vrstici.
+const RANDOM = {
+  bars: [4, 8],                          // razmik med spremembami v taktih (naključno od – do)
+  changes: [1, 3],                       // koliko krogcev se spremeni naenkrat
+  on: [2, 7],                            // koliko krogcev ostane prižganih, da vrstica ne utihne in ne igra vseh 8
+};
+
 // Šest osnovnih zvokov v oknu (vrstni red kot v Figmi). Datoteko zamenjaš v mapi samples/.
 // drum: pri spremembi višine se spremeni tudi dolžina (udarec ostane oster).
 // notes: vsak od osmih korakov ima svoj ton (poltoni od osnovnega).
@@ -213,6 +220,7 @@ function defaults() {
     octave: 0,
     volume: FADER_UNITY,
     on: {},                              // vklopljeni efekti
+    nextRandom: null,                    // takt naslednje naključne spremembe (null = R izklopljen)
   };
 }
 
@@ -325,9 +333,38 @@ function updateTiming(t) {
 
 new Tone.Loop((time) => {
   const now = tick++;
+  if (now % TICKS_PER_BAR === 0) tracks.forEach((t) => playRandom(t, now / TICKS_PER_BAR, time));
   tracks.forEach((t) => playTick(t, now, time));
 }, "16n").start(0);
 tracks.forEach(updateTiming);
+
+// Naključne spremembe se zgodijo točno na začetku takta, zato ritem ne preskoči.
+const TICKS_PER_BAR = 16;
+const randInt = ([min, max]) => min + Math.floor(Math.random() * (max - min + 1));
+
+function playRandom(t, bar, time) {
+  if (t.nextRandom === null || bar < t.nextRandom) return;
+  t.nextRandom = bar + randInt(RANDOM.bars);
+  randomizeSteps(t);
+  Tone.getDraw().schedule(() => {
+    showSteps(t);
+    if (t.nextRandom !== null) flash(t.els.random, "hit", 200);
+  }, time);
+}
+
+function randomizeSteps(t) {
+  const order = t.steps.map((_, i) => i).sort(() => Math.random() - 0.5);
+  let left = randInt(RANDOM.changes);
+  let count = t.steps.filter(Boolean).length;
+  for (const i of order) {
+    if (!left) break;
+    const after = count + (t.steps[i] ? -1 : 1);
+    if (t.steps[i] ? after < RANDOM.on[0] : after > RANDOM.on[1]) continue;
+    t.steps[i] = !t.steps[i];
+    count = after;
+    left--;
+  }
+}
 
 function playTick(t, now, time) {
   const n = ticksPerStep(t);
@@ -548,7 +585,7 @@ tracks.forEach((t, r) => {
   vol.style.top = GRID.volTops[r] + "px";
   Object.entries({
     min: 0, max: 1, step: 0.005, value: FADER_UNITY,
-    width: 290, height: 17, knobwidth: 5, knobheight: 17, ditchlength: 285,
+    width: 260, height: 17, knobwidth: 5, knobheight: 17, ditchlength: 255,
     src: "img/vol-line.svg", knobsrc: "img/vol-knob.svg", tooltip: "",
   }).forEach(([k, v]) => vol.setAttribute(k, v));
   vol.setAttribute("aria-label", `Glasnost zvoka ${r + 1}`);
@@ -561,6 +598,21 @@ tracks.forEach((t, r) => {
   grid.appendChild(vol);
   t.els.vol = vol;
 
+  const rnd = document.createElement("button");
+  rnd.className = "random";
+  rnd.textContent = "R";
+  rnd.style.top = GRID.volTops[r] - 2 + "px";
+  rnd.setAttribute("aria-label", `Zvok ${r + 1}, naključni koraki`);
+  rnd.addEventListener("click", () => {
+    // prva sprememba pride že na začetku naslednjega takta, nato vsakih 4–8 taktov
+    t.nextRandom = t.nextRandom === null ? 0 : null;
+    showRandom(t);
+    toast(t.nextRandom === null ? `naključje ${NAMES[r]}: izklopljeno` : `naključje ${NAMES[r]}: vklopljeno`, 900);
+  });
+  grid.appendChild(rnd);
+  t.els.random = rnd;
+  showRandom(t);
+
   t.els.steps = [];
   for (let s = 0; s < STEPS; s++) {
     const b = document.createElement("button");
@@ -570,7 +622,7 @@ tracks.forEach((t, r) => {
     b.setAttribute("aria-label", `Zvok ${r + 1}, korak ${s + 1}`);
     b.addEventListener("click", () => {
       t.steps[s] = !t.steps[s];
-      b.classList.toggle("off", !t.steps[s]);
+      showSteps(t);
     });
     grid.appendChild(b);
     t.els.steps.push(b);
@@ -583,6 +635,15 @@ tracks.forEach((t, r) => {
   movePlayhead(t, 0);
 });
 
+function showSteps(t) {
+  t.els.steps.forEach((el, s) => el.classList.toggle("off", !t.steps[s]));
+}
+
+function showRandom(t) {
+  t.els.random.classList.toggle("on", t.nextRandom !== null);
+  t.els.random.setAttribute("aria-pressed", t.nextRandom !== null);
+}
+
 function movePlayhead(t, step) {
   t.els.playhead.style.left = GRID.left + step * GRID.colGap + 7 + "px";
   t.els.playhead.style.top = GRID.dotTops[t.r] + 7 + "px";
@@ -590,6 +651,7 @@ function movePlayhead(t, step) {
 
 function showStep(t, step, played) {
   movePlayhead(t, step);
+  showSteps(t);                          // če je telefon preskočil sličico z naključno spremembo
   if (played) flash(t.els.steps[step], "hit");
 }
 
@@ -1086,6 +1148,8 @@ function startPlayback() {
   openGate();
   tick = 0;
   tracks.forEach((t) => Object.assign(t, { step: 0, live: t.cur, fade: null }));   // brez nedokončanih prehodov
+  // takti se štejejo od začetka; pravkar vklopljen R (0) se oglasi takoj
+  tracks.forEach((t) => { if (t.nextRandom) t.nextRandom = randInt(RANDOM.bars); });
   if (transport.state !== "started") transport.start("+0.05");
   stopBtn.classList.remove("on");
 }
@@ -1421,7 +1485,8 @@ $("reset").addEventListener("click", () => {
     Object.assign(t, soundOf({ fwd: null, rev: null }), { pending: null, prev: null, cur: null, aud: null, live: null, fade: null, cue: false });
     Object.assign(t, defaults());
     t.step = 0;
-    t.els.steps.forEach((el) => el.classList.remove("off"));
+    showSteps(t);
+    showRandom(t);
     t.els.vol.setValue(FADER_UNITY, false);
     t.fader.gain.rampTo(faderGain(FADER_UNITY), 0.03);
     for (const k in KNOBS) applyKnob(t, k);
