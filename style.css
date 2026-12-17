@@ -418,6 +418,7 @@ button:focus { outline: none; }
   background: var(--grey);
 }
 .sample svg { display: block; }
+.sample span { position: absolute; font: 10px/12px "Inter", system-ui, sans-serif; color: var(--white); }   /* ime sampla */
 .sample:active { transform: scale(.95); }
 .sample.on { box-shadow: 0 0 0 2.5px var(--bg); }   /* izbran sampel */
 
