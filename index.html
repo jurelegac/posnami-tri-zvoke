@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
 
   <!-- Tone.js: zvočni pogon (vzorčevalnik, ovojnica, filtri, efekti, takt) -->
   <script src="https://unpkg.com/tone@15.1.22/build/Tone.js"></script>
@@ -113,6 +113,7 @@
     <p class="label" id="stopLabel">stop</p>
     <button id="reset" aria-label="Reset – clear everything"></button>
     <p class="label" id="resetLabel">reset</p>
+    <button id="djOpen" aria-label="Open the DJ window"><svg viewBox="0 0 63 32" width="63" height="32" aria-hidden="true"><rect width="63" height="32" fill="#d9d9d9"/><g fill="#f200ff"><circle cx="14.5" cy="16.5" r="11.5"/><circle cx="48.5" cy="16.5" r="11.5"/></g><g fill="#fff"><circle cx="14.5" cy="16.5" r="1.5"/><circle cx="48.5" cy="16.5" r="1.5"/><rect x="29" y="16" width="5" height="2"/></g><path d="M31.5 6.5V26.5" stroke="#fff" stroke-linecap="round"/></svg></button>
 
     <!-- Efekti izbranega zvoka -->
     <button class="fx" data-fx="odmev"   style="left:183px;top:687px" aria-label="Effect echo"></button>
@@ -127,6 +128,25 @@
     <p class="label fx-label" style="left:180px;top:764px">space</p>
     <p class="label fx-label" style="left:223px;top:764px">rewind</p>
     <p class="label fx-label" style="left:263px;top:764px">monster</p>
+
+    <!-- DJ okno (Figma, okvir 76:152): dve plošči za praskanje in drsnik med njima -->
+    <div id="dj" role="dialog" aria-label="DJ window" hidden>
+      <button class="deck-load" id="loadA" style="top:54px" aria-label="Load a sound on deck A">A</button>
+      <div class="deck" id="deckA" style="top:73px" role="img" aria-label="Deck A – turn it with a finger"><span></span></div>
+      <div id="xfadeMid"></div>
+      <webaudio-slider id="xfade" min="0" max="1" step="0.005" value="0.5"
+        width="261" height="19" knobwidth="41" knobheight="19" ditchlength="220"
+        src="img/xfade-line.svg" knobsrc="img/xfade-knob.svg" tooltip="" aria-label="Crossfader A – B"></webaudio-slider>
+      <div class="deck" id="deckB" style="top:391px" role="img" aria-label="Deck B – turn it with a finger"><span></span></div>
+      <button class="deck-load" id="loadB" style="top:630px" aria-label="Load a sound on deck B">B</button>
+      <button class="dj-btn" id="djBack" style="left:41px" aria-label="Back"><svg viewBox="0 0 35 35" width="35" height="35" aria-hidden="true"><path d="M28 18H7.5M13.5 11.5L7 18L13.5 24.5" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button id="djRec" aria-label="Record everything to WAV"><span class="dot"></span></button>
+      <p class="label dj-label" id="djTimer" style="left:134px">00:00:00</p>
+      <button class="dj-btn" id="cueA" style="left:194px" aria-label="Deck A to the start">A</button>
+      <button class="dj-btn" id="cueB" style="left:243px" aria-label="Deck B to the start">B</button>
+      <p class="label dj-label" style="left:201px">cue</p>
+      <p class="label dj-label" style="left:250px">cue</p>
+    </div>
 
     <!-- Okno zvoka (Figma "pop up_sound"): posnemi ali izberi sampel, izreži in nastavi izzven -->
     <div id="editBack" hidden>
@@ -161,6 +181,6 @@
     </div>
   </main>
 
-  <script type="module" src="app.js?v=22"></script>
+  <script type="module" src="app.js?v=23"></script>
 </body>
 </html>

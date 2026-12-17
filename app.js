@@ -15,7 +15,7 @@ const Tone = window.Tone;
 
 // ================= Nastavitve =================
 const DESIGN = { w: 320, h: 813 };      // velikost okvirja v Figmi
-const MAX_REC_SEC = 3;                  // najdaljši posnetek
+const MAX_REC_SEC = 15;                 // najdaljši posnetek
 const STEPS = 8;
 const BPM = { min: 30, max: 240, def: 30 };
 const DEFAULT_DIV = 4;                  // 1/4
@@ -73,7 +73,7 @@ const REC = {
 
 // Zvočni pogon
 const PITCH_MODE = "grain";              // "tape" = višji zvok je hitrejši (kot plošča), "grain" = dolžina ostane enaka
-const LATENCY = "playback";             // "playback" = manj prasketanja, "interactive" = najhitrejši odziv dotika
+const LATENCY = 0.03;                   // sekunde: dovolj kratko, da plošča sledi prstu, in dovolj dolgo, da ne prasketa
 const HALL_IR = "ir/musikvereinsaal.wav"; // posnetek dvorane (Voxengo, prosto za uporabo, glej ir/LICENSE-voxengo.txt)
 
 // Vrtljivi gumbi izbranega zvoka. ADSR časi so eksponentni (kot v Abletonovem Simplerju).
@@ -111,6 +111,9 @@ const masterBus = new Tone.Gain(0.8).connect(gate);
 const reverb = new Tone.Convolver({ url: HALL_IR, normalize: true });
 reverb.chain(new Tone.Gain(2), masterBus);   // +6 dB: normaliziran posnetek dvorane je tih
 const reverbIn = new Tone.Filter(220, "highpass").connect(reverb); // brez blata v nizkih tonih
+
+// Plošči (DJ okno) gresta mimo "gate", zato ju gumb stop v glavnem oknu ne utiša.
+const djBus = new Tone.Gain(0.8).connect(limiter);
 
 // ================= Gradniki efektov =================
 // Poveže zaporedje vozlišč; podpira Tone vozlišča in naše sestavljene efekte ({input, output}).
@@ -518,7 +521,8 @@ const recTimer = $("recTimer"), editTimer = $("editTimer");
 const mixTimer = $("mixTimer");
 const bpmSlider = $("bpm");
 const bpmInput = $("bpmInput");
-const mixBtn = $("mixRec");
+const mixBtns = [$("mixRec"), $("djRec")];   // isto snemanje iz glavnega in DJ okna
+const mixTimers = [mixTimer, $("djTimer")];
 const toastEl = $("toast");
 const knobEls = Object.fromEntries(Object.keys(KNOBS).map((k) => [k, $(k)]));
 const fxEls = [...document.querySelectorAll(".fx")];
@@ -702,7 +706,7 @@ async function startMicRecording(r) {
   micTap.start();
   micRec = { track: r, t0: performance.now(), timeout: setTimeout(stopMicRecording, MAX_REC_SEC * 1000) };
   micBusy = false;
-  shapeEls[r].classList.add("recording");
+  shapeEls[r]?.classList.add("recording");
   editorEl.classList.add("recording");
   tickTimers();
 }
@@ -713,7 +717,7 @@ async function stopMicRecording() {
   clearTimeout(timeout);
   micRec = null;
   micBusy = true;
-  shapeEls[r].classList.remove("recording");
+  shapeEls[r]?.classList.remove("recording");
   editorEl.classList.remove("recording");
   const gen = resetGen;
   try {
@@ -739,7 +743,7 @@ async function stopMicRecording() {
 function cancelMicRecording() {
   if (!micRec) return;
   clearTimeout(micRec.timeout);
-  shapeEls[micRec.track].classList.remove("recording");
+  shapeEls[micRec.track]?.classList.remove("recording");
   editorEl.classList.remove("recording");
   micRec = null;
   micTap.stop();
@@ -751,7 +755,7 @@ function cancelMicRecording() {
 
 // Obdelava posnetka kot v studiu:
 // 1) odstrani enosmerno napetost (DC) in brnenje pod 80 Hz, 2) vrata za šum utišajo sobo med
-// zvoki in na koncu, 3) odreže tišino spredaj (zvok zaigra točno na korak) in zadaj, 4) največ 3 s,
+// zvoki in na koncu, 3) odreže tišino spredaj (zvok zaigra točno na korak) in zadaj, 4) največ MAX_REC_SEC,
 // 5) izenači glasnost po občutku (RMS), da sta star in nov zvok enako glasna, vrh največ -1 dBFS,
 // 6) kratki prehodi na robovih, da ni klikov. Vrne cel obdelan posnetek; reže ga okno.
 function prepareRecording(data, sr) {
@@ -1053,25 +1057,26 @@ function noteOff(note) {
 }
 
 // ================= Snemanje ritma v WAV =================
-mixBtn.addEventListener("click", async () => {
+async function toggleMix() {
   await ensureAudio();
   try { await loadTaps(); } catch { toast("This browser cannot record"); return; }
   if (!mixRec) {
     mixTap.start();
     mixRec = { t0: performance.now() };
-    mixBtn.classList.add("recording");
+    mixBtns.forEach((b) => b.classList.add("recording"));
     tickTimers();
     return;
   }
   mixRec = null;
-  mixBtn.classList.remove("recording");
+  mixBtns.forEach((b) => b.classList.remove("recording"));
   const gen = resetGen;
   const chans = await mixTap.stop();
   if (gen !== resetGen) return;
   if (!chans[0].length) { toast("The recording is empty"); return; }
   download(new Blob([encodeWav(chans, Tone.getContext().sampleRate)], { type: "audio/wav" }), fileName());
   toast("WAV saved to Downloads");
-});
+}
+mixBtns.forEach((b) => b.addEventListener("click", toggleMix));
 
 // WAV 24 bit stereo, nestisnjen (studijska kakovost, odpre se v Abletonu in na telefonu).
 function encodeWav(chans, sr) {
@@ -1177,14 +1182,16 @@ const sampleEls = [...document.querySelectorAll(".sample")];
 // { r, raw, sr, dur, start, end, fade, sample, changed, ws }; raw = null, dokler ni zvoka
 let edit = null;
 
+// r = 0–2: zvok v ritmu, "A" ali "B": plošča v DJ oknu.
 function openEditor(r) {
   closeEditor();
-  select(r);
+  if (decks[r]) deckMotor(r, false);     // plošča med izbiranjem miruje
+  else select(r);
   edit = { r, raw: null, sr: 0, dur: 1, start: 0, end: 1, fade: 0, sample: null, changed: false, ws: null };
   editTimer.textContent = "00:00:00";
   editBack.hidden = false;
   appEl.classList.add("editing");        // obvestila se pokažejo pod oknom
-  const now = (tracks[r].pending ?? tracks[r]).cut;
+  const now = decks[r] ? decks[r].cut : (tracks[r].pending ?? tracks[r]).cut;
   if (now) loadSound(now, false);        // obstoječ zvok lahko režeš naprej
   else drawCut();
 }
@@ -1215,6 +1222,7 @@ function closeEditor() {
   endAudition();
   stopPreview();
   edit.ws?.destroy();
+  if (decks[edit.r]) deckMotor(edit.r, true);
   edit = null;
   editBack.hidden = true;
   appEl.classList.remove("editing");
@@ -1377,6 +1385,7 @@ function audition() {
 }
 
 function endAudition() {
+  if (decks[edit.r]) return;
   const t = tracks[edit.r];
   t.aud = null;
   t.cue = false;
@@ -1388,12 +1397,18 @@ let pv = { voice: null, src: null, timer: 0 };
 function stopPreview() {
   clearTimeout(pv.timer);
   if (pv.src && pv.voice.src === pv.src) releaseVoice(pv.voice, Tone.immediate());
+  pv.deck?.stop(Tone.immediate());
   pv = { voice: null, src: null, timer: 0 };
 }
 
 function playCut() {
   if (!edit?.raw || micRec || micBusy) return;
   stopPreview();
+  if (decks[edit.r]) {                   // za ploščo: surov zvok takoj, ritem igra naprej
+    const { data, sr } = deckSound(editedSound());
+    pv.deck = playBuffer(data, sr);
+    return;
+  }
   if (transport.state === "started") { audition(); return; }
   const t = { ...tracks[edit.r], ...soundOf(editedSound()) };
   const buf = t.on.nazaj ? t.rev : t.fwd;
@@ -1455,6 +1470,7 @@ $("cutOk").addEventListener("click", () => {
   const { r, changed, raw } = edit;
   const snd = raw && changed ? edit.snd ?? editedSound() : null;
   closeEditor();
+  if (decks[r]) { if (snd) loadDeck(r, snd); return; }
   if (snd) queueSound(r, snd);
   select(r);
 });
@@ -1466,17 +1482,179 @@ editorEl.addEventListener("click", (e) => {
   if ((e.clientY - box.top) / box.height > 625 / DESIGN.h) closeEditor();
 });
 
+// ================= DJ okno: dve plošči za praskanje =================
+// Figma, okvir 76:152. Plošči se vrtita sami in ponavljata zvok. Prst ploščo ustavi ali z njo praska,
+// ko jo spusti, se vrti naprej. A in B ob plošči odpreta okno zvoka, cue vrne ploščo na začetek.
+// Ritem ves čas igra naprej. Ob vrnitvi v glavno okno se plošči ustavita.
+const TURN_SEC = 1.8;                    // en obrat plošče (33⅓ obratov na minuto)
+const DJ_HINT = "Tap A or B to load a sound";
+const makeDeck = (id) => ({ id, el: $("deck" + id), node: null, cut: null, turn: TURN_SEC, angle: 0, shown: null });
+const decks = { A: makeDeck("A"), B: makeDeck("B") };
+const djEl = $("dj"), xfadeEl = $("xfade");
+const xfade = new Tone.CrossFade(0.5).connect(djBus);   // enaka moč: na sredini slišiš obe plošči
+let decksReady = null;
+
+function loadDecks() {
+  const ctx = Tone.getContext();
+  decksReady ??= ctx.rawContext.audioWorklet.addModule("deck-worklet.js?v=1").then(() => {
+    Object.values(decks).forEach((d) => {
+      d.node = ctx.createAudioWorkletNode("deck", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1] });
+      d.node.port.onmessage = (e) => {
+        d.angle = (e.data.sec / d.turn) % 1;
+        d.speed = e.data.speed;
+      };
+      Tone.connect(d.node, d.id === "A" ? xfade.a : xfade.b);
+    });
+  });
+  return decksReady;
+}
+loadDecks().catch((err) => console.warn(err));
+
+const deckSend = (id, type, more) => decks[id].node?.port.postMessage({ type, ...more });
+// Motor teče samo, ko je DJ okno odprto in se zvok plošče ne ureja.
+const deckMotor = (id, on) => deckSend(id, "motor", { on: on && !djEl.hidden });
+
+// Pripravi zvok za ploščo. Kratek zvok dobi tišino do polnega obrata, da se oglasi enkrat na obrat;
+// melodija se izpiše kot osem tonov v enem obratu.
+function deckSound({ fwd, notes }) {
+  const x = fwd.getChannelData(0), sr = fwd.sampleRate;
+  const full = Math.round(TURN_SEC * sr);
+  if (!notes) {
+    if (x.length >= full) return { data: x.slice(), sr };
+    const data = new Float32Array(full);
+    data.set(x);
+    return { data, sr };
+  }
+  const data = new Float32Array(full), step = Math.floor(full / notes.length), edge = Math.round(sr * 0.01);
+  notes.forEach((note, n) => {
+    const k = Math.pow(2, note / 12);
+    for (let i = 0; i < step; i++) {
+      const p = i * k, j = Math.floor(p);
+      if (j + 1 >= x.length) break;
+      data[n * step + i] = (x[j] + (x[j + 1] - x[j]) * (p - j)) * Math.min(1, (step - i) / edge);
+    }
+  });
+  return { data, sr };
+}
+
+function playBuffer(data, sr) {
+  const buf = Tone.getContext().createBuffer(1, data.length, sr);
+  buf.copyToChannel(data, 0);
+  return new Tone.ToneBufferSource(buf).connect(djBus).start(Tone.immediate());
+}
+
+async function loadDeck(id, snd) {
+  const d = decks[id], gen = resetGen;
+  try { await loadDecks(); } catch { toast("This browser cannot play the decks"); return; }
+  if (gen !== resetGen) return;
+  const { data, sr } = deckSound(snd);
+  const dur = data.length / sr;
+  // celo število obratov na zvok: pika je na desni vedno, ko se zvok začne
+  d.turn = dur / Math.max(1, Math.round(dur / TURN_SEC));
+  d.cut = snd.cut;
+  d.el.classList.remove("empty");
+  deckSend(id, "load", { data, sr });
+}
+
+function clearDecks() {
+  Object.values(decks).forEach((d) => {
+    d.cut = null;
+    d.turn = TURN_SEC;
+    d.el.classList.add("empty");
+    deckSend(d.id, "clear");
+  });
+  xfadeEl.setValue(0.5, false);
+  setXfade(0.5);
+}
+
+// Tone.immediate(): brez zamika 0,2 s, ki ga uporablja ritem
+function setXfade(v) { xfade.fade.rampTo(v, 0.01, Tone.immediate()); }
+xfadeEl.addEventListener("input", (e) => setXfade(+e.target.value));
+onDoubleTap(xfadeEl, () => xfadeEl.setValue(0.5, true));
+
+function drawDecks() {
+  if (djEl.hidden) return;
+  Object.values(decks).forEach((d) => {
+    if (d.angle === d.shown) return;
+    d.shown = d.angle;
+    d.el.style.transform = `rotate(${d.angle * 360}deg)`;
+  });
+  requestAnimationFrame(drawDecks);
+}
+
+async function openDj() {
+  if (!djEl.hidden) return;
+  djEl.hidden = false;
+  appEl.classList.add("dj");
+  drawDecks();
+  if (!decks.A.cut && !decks.B.cut) toast(DJ_HINT, 4000);
+  try { await loadDecks(); } catch { toast("This browser cannot play the decks"); return; }
+  for (const id in decks) deckMotor(id, true);
+}
+
+function closeDj() {
+  djEl.hidden = true;
+  appEl.classList.remove("dj");
+  for (const id in decks) { deckSend(id, "release"); deckMotor(id, false); }
+}
+
+$("djOpen").addEventListener("click", openDj);
+$("djBack").addEventListener("click", closeDj);
+
+for (const id in decks) {
+  const d = decks[id], el = d.el;
+  let finger = null, last = 0;
+  // kot prsta okoli sredine (v obratih); vrtenje kroga sredine ne premakne
+  const angleAt = (e) => {
+    const box = el.getBoundingClientRect();
+    const x = e.clientX - (box.left + box.right) / 2, y = e.clientY - (box.top + box.bottom) / 2;
+    // čisto na sredini je kot nezanesljiv: premik se ne šteje
+    return Math.hypot(x, y) < box.width * 0.05 ? null : Math.atan2(y, x) / (2 * Math.PI);
+  };
+  el.classList.add("empty");
+  el.addEventListener("pointerdown", (e) => {
+    if (finger !== null || e.button > 0) return;
+    if (!d.cut) toast(DJ_HINT);
+    finger = e.pointerId;
+    last = angleAt(e);
+    el.setPointerCapture(finger);
+    el.classList.add("held");
+    deckSend(id, "hold");
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (e.pointerId !== finger) return;
+    const now = angleAt(e);
+    if (now !== null && last !== null) {
+      const turn = now - last - Math.round(now - last);     // najkrajša pot, tudi čez ničlo
+      deckSend(id, "move", { sec: turn * d.turn });
+    }
+    last = now;
+  });
+  const letGo = (e) => {
+    if (e.pointerId !== finger) return;
+    finger = null;
+    el.classList.remove("held");
+    deckSend(id, "release");
+  };
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => el.addEventListener(ev, letGo));
+
+  $("load" + id).addEventListener("click", () => openEditor(id));
+  // pointerdown: odziv takoj in tudi, ko drug prst že drži ploščo
+  $("cue" + id).addEventListener("pointerdown", () => deckSend(id, "cue"));
+}
+
 // ================= Reset =================
 // Pobriše posnetke in vrne vse nastavitve vseh treh zvokov na začetek; prekine snemanje.
 $("reset").addEventListener("click", () => {
   resetGen++;
   closeEditor();
+  clearDecks();
   resetSamples();
   closeMic();
   if (mixRec) {
     mixRec = null;
     mixTap.stop();
-    mixBtn.classList.remove("recording");
+    mixBtns.forEach((b) => b.classList.remove("recording"));
   }
   micBusy = false;
 
@@ -1498,7 +1676,7 @@ $("reset").addEventListener("click", () => {
   setBpm(BPM.def);
   startPlayback();                       // po resetu začne znova (prazno)
   select(0);
-  recTimer.textContent = mixTimer.textContent = "00:00:00";
+  [recTimer, ...mixTimers].forEach((el) => { el.textContent = "00:00:00"; });
   refreshRows();
   toast("Everything cleared");
 });
@@ -1516,7 +1694,7 @@ function tickTimers() {
   const loop = () => {
     const now = performance.now();
     if (micRec) recTimer.textContent = editTimer.textContent = fmt(Math.min(now - micRec.t0, MAX_REC_SEC * 1000));
-    if (mixRec) mixTimer.textContent = fmt(now - mixRec.t0);
+    if (mixRec) mixTimers.forEach((el) => { el.textContent = fmt(now - mixRec.t0); });
     if (micRec || mixRec) requestAnimationFrame(loop);
     else rafOn = false;
   };
@@ -1526,7 +1704,7 @@ function tickTimers() {
 // ================= Velikost zaslona (telefon, iPad) =================
 // Dizajn povečamo, kolikor dopušča zaslon, in ga sredinimo. Drsniki in gumbi merijo pot prsta
 // v zaslonskih pikah, zato jim občutljivost zmanjšamo za isti faktor – ročaj ostane pod prstom.
-const draggables = [bpmSlider, ...Object.values(knobEls), ...tracks.map((t) => t.els.vol)];
+const draggables = [bpmSlider, xfadeEl, ...Object.values(knobEls), ...tracks.map((t) => t.els.vol)];
 function fitToScreen() {
   const vv = window.visualViewport;
   const s = Math.max(0.4, Math.min((vv ? vv.width : innerWidth) / DESIGN.w, (vv ? vv.height : innerHeight) / DESIGN.h));
@@ -1548,7 +1726,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 // Samo za preizkušanje (naslov s ?test): window.__rhythm.loadTestTone(0)
 if (new URLSearchParams(location.search).has("test")) {
   window.__rhythm = {
-    tracks, clipper, trigger, noteOn, noteOff, prepareRecording, queueSound, undoSound, reverb, cutSound, openEditor, loadSound, moveCut, getSample, stepSeconds, setBpm, transport, getEdit: () => edit,
+    tracks, decks, xfade, toggleMix, mixTap: () => mixTap, loadDeck, djBus, clipper, trigger, noteOn, noteOff, prepareRecording, queueSound, undoSound, reverb, cutSound, openEditor, loadSound, moveCut, getSample, stepSeconds, setBpm, transport, getEdit: () => edit,
     async loadTestTone(r, freq = 220 * (r + 1)) {
       const sr = Tone.getContext().sampleRate;
       const data = new Float32Array(Math.round(sr * 0.4));

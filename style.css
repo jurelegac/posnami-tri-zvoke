@@ -195,7 +195,7 @@ button:focus { outline: none; }
 
 /* ---------- Razdelilne črte ---------- */
 .rule { position: absolute; left: 8px; width: 303px; border-top: .5px solid var(--white); }
-.rule.vertical { left: 160px; top: 672px; width: 0; height: 120px; border-top: 0; border-left: .5px solid var(--white); }
+.rule.vertical { left: 169px; top: 672px; width: 0; height: 120px; border-top: 0; border-left: .5px solid var(--white); }
 
 /* ---------- Vrtljivi gumbi ---------- */
 .knob { position: absolute; }
@@ -226,7 +226,7 @@ button:focus { outline: none; }
 
 /* ---------- Reset ---------- */
 /* ---------- Stop ---------- */
-#stop { left: 102px; top: 688px; width: 35px; height: 33px; }
+#stop { left: 89px; top: 688px; width: 35px; height: 33px; }
 #stop::before {             /* siv kvadratek 23 px, črn = ustavljeno */
   content: "";
   position: absolute;
@@ -238,9 +238,9 @@ button:focus { outline: none; }
 }
 #stop.on::before { background: #000; }
 #stop:active::before { transform: scale(.9); }
-#stopLabel { left: 107px; top: 717px; pointer-events: none; }
+#stopLabel { left: 94px; top: 717px; pointer-events: none; }
 
-#reset { left: 102px; top: 732px; width: 35px; height: 29px; }
+#reset { left: 129px; top: 688px; width: 35px; height: 33px; }
 #reset::before {
   content: "";
   position: absolute;
@@ -252,7 +252,13 @@ button:focus { outline: none; }
   background: var(--grey);
 }
 #reset:active::before { transform: scale(.9); }
-#resetLabel { left: 105px; top: 761px; }
+#resetLabel { left: 132px; top: 717px; pointer-events: none; }
+
+/* ---------- Vhod v DJ okno ---------- */
+#djOpen { left: 95px; top: 741px; width: 63px; height: 32px; }
+#djOpen::before { content: ""; position: absolute; inset: -6px -8px -14px; }   /* večja površina za prst */
+#djOpen svg { display: block; position: relative; }
+#djOpen:active { transform: scale(.95); }
 
 /* ---------- Efekti ---------- */
 .fx {
@@ -294,7 +300,64 @@ button:focus { outline: none; }
   pointer-events: none;
 }
 #toast.show { opacity: 1; }
+.dj #toast { top: 672px; z-index: 60; color: var(--bg); }   /* v DJ oknu pod ploščo B */
 .editing #toast { top: 630px; z-index: 60; color: var(--bg); }   /* v oknu pod gumbom OK */
+
+/* ===== DJ okno (Figma, okvir 76:152, 320 × 813) ===== */
+#dj { position: absolute; inset: 0; z-index: 40; background: var(--white); }
+#dj[hidden] { display: none; }
+.deck {
+  position: absolute;
+  left: 41px;
+  width: 239px;
+  height: 239px;
+  border-radius: 50%;
+  background: var(--grey);
+  touch-action: none;
+  cursor: grab;
+  will-change: transform;
+}
+.deck span {                /* roza pika se vrti s ploščo; na desni = začetek zvoka */
+  position: absolute;
+  left: 205px;
+  top: 108px;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: var(--bg);
+  pointer-events: none;
+}
+.deck.held { cursor: grabbing; }
+.deck.empty span { opacity: .3; }
+.deck-load {
+  left: 278px;
+  height: 19px;
+  font: 700 16px/19px "Inter", system-ui, sans-serif;
+  color: #000;
+}
+.deck-load::before { content: ""; position: absolute; inset: -14px -20px; }   /* večja površina za prst */
+.deck-load:active { transform: scale(1.25); }
+#xfadeMid { position: absolute; left: 159.5px; top: 337px; width: 1px; height: 27px; background: var(--grey); }
+#xfade { position: absolute; left: 29px; top: 331px; padding: 10px 0; }   /* odmik = večja površina za prst */
+.dj-btn {
+  top: 722px;
+  width: 35px;
+  height: 35px;
+  background: var(--grey);
+  font: 700 16px/35px "Inter", system-ui, sans-serif;
+  color: #000;
+  text-align: center;
+}
+.dj-btn::before { content: ""; position: absolute; inset: -10px -6px -22px; }
+.dj-btn svg { display: block; }
+.dj-btn:active { background: #000; color: var(--white); }
+.dj-btn:active path { stroke: var(--white); }
+#djRec { left: 142px; top: 721px; width: 36px; height: 36px; border-radius: 50%; background: var(--red); }
+#djRec::before { content: ""; position: absolute; inset: -10px -8px -22px; }
+#djRec .dot { position: absolute; left: 12px; top: 12px; width: 12px; height: 12px; border-radius: 50%; background: var(--white); opacity: 0; }
+#djRec.recording .dot { opacity: 1; animation: blink 1s steps(2, start) infinite; }
+#djRec:active { transform: scale(.95); }
+.dj-label { top: 761px; color: #000; font-variant-numeric: tabular-nums; pointer-events: none; }
 
 /* ===== Okno zvoka (Figma "pop up_sound", 320 × 813) ===== */
 #editBack {
@@ -304,7 +367,7 @@ button:focus { outline: none; }
   background: rgba(0, 0, 0, 0.25);
 }
 #editBack[hidden] { display: none; }
-html:has(.editing), body:has(.editing), #app.editing { background: var(--white); }   /* bel tudi rob ob oknu */
+html:has(.editing, .dj), body:has(.editing, .dj), #app:is(.editing, .dj) { background: var(--white); }   /* bel tudi rob ob oknu */
 #editor {
   position: absolute;
   left: 0;
