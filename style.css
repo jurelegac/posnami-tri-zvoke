@@ -281,9 +281,9 @@ button:focus { outline: none; }
   pointer-events: none;
 }
 #toast.show { opacity: 1; }
-.editing #toast { top: 610px; z-index: 60; }   /* pod odprtim oknom */
+.editing #toast { top: 575px; z-index: 60; color: var(--bg); }   /* v oknu pod gumbom OK */
 
-/* ===== Okno zvoka (Figma "pop up_sound", 320 × 458) ===== */
+/* ===== Okno zvoka (Figma "pop up_sound", 320 × 755) ===== */
 #editBack {
   position: absolute;
   inset: 0;
@@ -294,9 +294,9 @@ button:focus { outline: none; }
 #editor {
   position: absolute;
   left: 0;
-  top: 148px;                 /* sredina okvirja 755: (755 - 458) / 2 */
+  top: 0;
   width: 320px;
-  height: 458px;
+  height: 755px;
   background: var(--white);
 }
 #editWave {
@@ -332,7 +332,7 @@ button:focus { outline: none; }
 #cutLine {
   position: absolute;
   left: 40px;
-  top: 366px;
+  top: 487px;
   width: 245px;
   height: 1px;
   background: var(--grey);
@@ -352,7 +352,7 @@ button:focus { outline: none; }
 }
 .cut-handle.drag span { background: #000; }
 /* trikotnika na drsniku: 35 × 35, kot v Figmi (vidni del), gumb je večji za prst */
-#cutStart, #cutEnd { top: 340px; width: 43px; height: 51px; }
+#cutStart, #cutEnd { top: 461px; width: 43px; height: 51px; }
 #cutStart span, #cutEnd span { top: 8px; width: 35px; height: 35px; }
 #cutStart span { right: 0; clip-path: polygon(25% 6.7%, 100% 50%, 25% 93.3%); }
 #cutEnd span { left: 0; clip-path: polygon(75% 6.7%, 0 50%, 75% 93.3%); }
@@ -363,7 +363,7 @@ button:focus { outline: none; }
 #cutOk {
   position: absolute;
   left: 144px;
-  top: 398px;
+  top: 519px;
   width: 33px;
   height: 33px;
   padding: 0;
@@ -407,3 +407,9 @@ button:focus { outline: none; }
 .sample svg { display: block; }
 .sample:active { transform: scale(.95); }
 .sample.on { box-shadow: 0 0 0 2.5px var(--bg); }   /* izbran sampel */
+
+/* lupa pod sličico: izberi lastno datoteko */
+.find { width: 31.82px; height: 31.82px; }
+.find::before { content: ""; position: absolute; inset: -8px -14px -10px; }   /* večja površina za prst */
+.find svg { display: block; position: relative; overflow: visible; }
+.find:active { transform: scale(.9); }

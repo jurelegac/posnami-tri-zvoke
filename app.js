@@ -46,6 +46,9 @@ const SAMPLES = {
   synth:  { url: "samples/synth.wav" },
   melody: { url: "samples/melody.wav", notes: [0, 7, 4, 9, 7, 2, 4, 0] },
 };
+// Lastne datoteke (lupe): najdaljši uporabljeni del in največja velikost datoteke.
+const MAX_FILE_SEC = 30;
+const MAX_FILE_MB = 30;
 
 // Mikrofon
 const MIC_STAYS_OPEN = false;           // true = mikrofon ostane odprt po prvem snemanju (iPhone ne preklaplja
@@ -1097,7 +1100,7 @@ stopBtn.addEventListener("click", () => {
 // Roza polje = slika zvoka (wavesurfer.js). Trikotnika na drsniku določata začetek in konec,
 // mali trikotnik pod sliko pa, kje zvok začne pojenjati (izzven).
 // Ob vsakem spustu ročaja zaigra izrezani del; ob OK se nov zvok kvantizirano zamenja.
-// Tap zunaj okna ga zapre brez spremembe.
+// Lupa pod sličico zamenja sampel z datoteko mp3 ali wav z naprave.
 const CUT = {
   waveX: 19, waveW: 283,        // roza polje v oknu (sekunde → pike za sliko in izzven)
   tipMin: 46, tipMax: 277,      // konici trikotnikov na drsniku: 0 s … konec posnetka
@@ -1123,10 +1126,10 @@ function openEditor(r) {
 }
 
 // Naloži posnetek ali sampel v okno; changed = ob OK zamenja zvok kanala.
-function loadSound({ raw, sr, start = 0, end = raw.length / sr, fade = 0, sample = null }, changed = true) {
+function loadSound({ raw, sr, start = 0, end = raw.length / sr, fade = 0, sample = null, notes, drum }, changed = true) {
   stopPreview();
   edit.ws?.destroy();
-  Object.assign(edit, { snd: null, raw, sr, dur: raw.length / sr, start, end, fade, sample, changed });
+  Object.assign(edit, { snd: null, raw, sr, dur: raw.length / sr, start, end, fade, sample, notes, drum, changed });
   edit.ws = WaveSurfer.create({
     container: $("waveDraw"),
     height: 67,
@@ -1153,35 +1156,104 @@ function closeEditor() {
   appEl.classList.remove("editing");
 }
 
-// Samplov ne čistimo kot mikrofon (rez basov bi oslabil kick in bass), izenačimo le glasnost.
+// Samplov ne čistimo kot mikrofon (rez basov bi oslabil kick in bass). Združimo jih v mono,
+// odrežemo tišino na robovih, da zaigrajo točno na korak, in izenačimo glasnost.
+function prepareSample(buf, name) {
+  const sr = buf.sampleRate;
+  const len = Math.min(buf.length, Math.round(MAX_FILE_SEC * sr) * 2);   // rezerva za tišino na začetku
+  const mono = new Float32Array(len);
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const x = buf.getChannelData(c);
+    for (let i = 0; i < len; i++) mono[i] += x[i] / buf.numberOfChannels;
+  }
+  let peak = 0;
+  for (const v of mono) peak = Math.max(peak, Math.abs(v));
+  if (peak < 0.0005) return null;        // sama tišina
+  const thr = peak * 0.01;               // -40 dB
+  let from = 0, to = len;
+  while (Math.abs(mono[from]) < thr) from++;
+  while (Math.abs(mono[to - 1]) < thr) to--;
+  from = Math.max(0, from - Math.round(sr * 0.002));
+  to = Math.min(len, to + Math.round(sr * 0.02), from + Math.round(MAX_FILE_SEC * sr));
+  const raw = mono.slice(from, to);
+  const gain = Math.min(REC.loudness / loudness(raw, 0, raw.length, sr), REC.peak / peak);
+  for (let i = 0; i < raw.length; i++) raw[i] *= gain;
+  return { raw, sr, sample: name };
+}
+
+// Kaj je trenutno na sličici: prevzeti sampel ali datoteka, izbrana z lupo (do reseta ali osvežitve).
 const sampleCache = {};
+const sampleRaw = {};
 function getSample(name) {
   sampleCache[name] ??= Tone.ToneAudioBuffer.load(SAMPLES[name].url).then((buf) => {
-    const raw = buf.getChannelData(0).slice();
-    let peak = 0;
-    for (const v of raw) peak = Math.max(peak, Math.abs(v));
-    const gain = Math.min(REC.loudness / loudness(raw, 0, raw.length, buf.sampleRate), REC.peak / peak);
-    for (let i = 0; i < raw.length; i++) raw[i] *= gain;
-    return { raw, sr: buf.sampleRate, sample: name };
+    const { notes, drum } = SAMPLES[name];
+    const snd = { ...prepareSample(buf, name), notes, drum };
+    sampleRaw[name] = snd.raw;
+    return snd;
   }).catch((err) => { delete sampleCache[name]; throw err; });
   return sampleCache[name];
 }
+
+function resetSamples() {
+  Object.keys(SAMPLES).forEach((name) => {
+    if (!sampleCache[name]?.custom) return;
+    delete sampleCache[name];
+    getSample(name).catch(() => {});
+  });
+}
 Object.keys(SAMPLES).forEach((name) => getSample(name).catch(() => {}));   // pripravi vnaprej
 
-sampleEls.forEach((el) => {
-  el.addEventListener("click", async () => {
+async function pickSample(name) {
+  if (!edit || micBusy) return;
+  cancelMicRecording();
+  const mine = edit;
+  mine.wanted = name;                    // ob hitrih dotikih velja zadnji
+  try {
+    const snd = await getSample(name);
+    if (edit === mine && mine.wanted === name && !micRec && !micBusy) loadSound(snd);
+  } catch (err) {
+    toast("Sampla ni mogoče naložiti");
+    console.warn(err);
+  }
+}
+sampleEls.forEach((el) => el.addEventListener("click", () => pickSample(el.dataset.sample)));
+
+// Lupa = izberi mp3 ali wav z naprave. Datoteka zamenja sampel na sličici in se takoj naloži v okno.
+// Ostane na napravi, nikamor se ne pošlje. Melodija z lastno datoteko igra posnetek brez tonov po korakih.
+const fileInput = $("sampleFile");
+let fileFor = null;
+document.querySelectorAll(".find").forEach((el) => {
+  el.addEventListener("click", () => {
     if (!edit || micBusy) return;
     cancelMicRecording();
-    const mine = edit;
-    mine.wanted = el.dataset.sample;     // ob hitrih dotikih velja zadnji
-    try {
-      const snd = await getSample(el.dataset.sample);
-      if (edit === mine && mine.wanted === snd.sample && !micRec && !micBusy) loadSound(snd);
-    } catch (err) {
-      toast("Sampla ni mogoče naložiti");
-      console.warn(err);
-    }
+    fileFor = el.dataset.find;
+    fileInput.value = "";                // ista datoteka se lahko izbere še enkrat
+    fileInput.click();
   });
+});
+
+fileInput.addEventListener("change", async () => {
+  const file = fileInput.files[0], name = fileFor;
+  if (!file) return;
+  if (file.size > MAX_FILE_MB * 1e6) { toast(`Datoteka je prevelika (največ ${MAX_FILE_MB} MB)`); return; }
+  const mine = edit, gen = resetGen;
+  if (mine) mine.wanted = `${name}-datoteka`;
+  let snd = null;
+  try {
+    const buf = await Tone.getContext().decodeAudioData(await file.arrayBuffer());
+    snd = prepareSample(buf, name);
+  } catch (err) {
+    toast("Datoteke ni mogoče prebrati. Izberi mp3 ali wav.");
+    console.warn(err);
+    return;
+  }
+  if (gen !== resetGen) return;
+  if (!snd) { toast("V datoteki je sama tišina"); return; }
+  snd.drum = SAMPLES[name].drum;
+  sampleRaw[name] = snd.raw;
+  sampleCache[name] = Object.assign(Promise.resolve(snd), { custom: true });
+  toast(file.name);
+  if (mine && edit === mine && mine.wanted === `${name}-datoteka` && !micRec && !micBusy) loadSound(snd);
 });
 
 $("editRec").addEventListener("click", () => {
@@ -1195,17 +1267,16 @@ $("editRec").addEventListener("click", () => {
 
 // Zvok, kot je nastavljen v oknu (glej soundOf).
 function editedSound() {
-  const { raw, sr, start, end, fade, sample } = edit;
-  const { notes, drum } = SAMPLES[sample] ?? {};
+  const { raw, sr, start, end, fade, sample, notes, drum } = edit;
   return {
     ...cutSound(raw, sr, start, end, fade, sample && start === 0 ? 0 : undefined),   // udarec bobna ostane oster
-    notes, drum, cut: { raw, sr, start, end, fade, sample },
+    notes, drum, cut: { raw, sr, start, end, fade, sample, notes, drum },
   };
 }
 
 function drawCut() {
-  const { dur, start, end, fade, sample } = edit;
-  sampleEls.forEach((el) => el.classList.toggle("on", el.dataset.sample === sample));
+  const { raw, dur, start, end, fade, sample } = edit;
+  sampleEls.forEach((el) => el.classList.toggle("on", el.dataset.sample === sample && sampleRaw[sample] === raw));
   const wx = (sec) => (sec / dur) * CUT.waveW;                       // v roza polju
   const tip = (sec) => CUT.tipMin + (sec / dur) * (CUT.tipMax - CUT.tipMin);
   $("dimL").style.width = `${wx(start)}px`;
@@ -1324,13 +1395,19 @@ $("cutOk").addEventListener("click", () => {
   select(r);
 });
 
-editBack.addEventListener("click", (e) => { if (e.target === editBack) closeEditor(); });
+// Okno je čez cel zaslon; tap na prazen prostor pod OK ga zapre brez spremembe.
+editorEl.addEventListener("click", (e) => {
+  if (e.target !== editorEl) return;
+  const box = editorEl.getBoundingClientRect();
+  if ((e.clientY - box.top) / box.height > 570 / 755) closeEditor();
+});
 
 // ================= Reset =================
 // Pobriše posnetke in vrne vse nastavitve vseh treh zvokov na začetek; prekine snemanje.
 $("reset").addEventListener("click", () => {
   resetGen++;
   closeEditor();
+  resetSamples();
   closeMic();
   if (mixRec) {
     mixRec = null;
