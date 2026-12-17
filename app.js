@@ -37,7 +37,7 @@ const FADE_MAX_SEC = 8;                  // pri počasnem tempu manj korakov, da
 
 // Gumb R (naključje): vsakih nekaj taktov (4/4) sam prižge ali ugasne nekaj krogcev v vrstici.
 const RANDOM = {
-  bars: [4, 8],                          // razmik med spremembami v taktih (naključno od – do)
+  bars: [2, 4],                          // razmik med spremembami v taktih (naključno od – do)
   changes: [1, 3],                       // koliko krogcev se spremeni naenkrat
   on: [2, 7],                            // koliko krogcev ostane prižganih, da vrstica ne utihne in ne igra vseh 8
 };
@@ -604,7 +604,7 @@ tracks.forEach((t, r) => {
   rnd.style.top = GRID.volTops[r] - 2 + "px";
   rnd.setAttribute("aria-label", `Zvok ${r + 1}, naključni koraki`);
   rnd.addEventListener("click", () => {
-    // prva sprememba pride že na začetku naslednjega takta, nato vsakih 4–8 taktov
+    // prva sprememba pride že na začetku naslednjega takta, nato na vsake 2–4 takte
     t.nextRandom = t.nextRandom === null ? 0 : null;
     showRandom(t);
     toast(t.nextRandom === null ? `naključje ${NAMES[r]}: izklopljeno` : `naključje ${NAMES[r]}: vklopljeno`, 900);
