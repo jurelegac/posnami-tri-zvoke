@@ -112,9 +112,6 @@ const reverb = new Tone.Convolver({ url: HALL_IR, normalize: true });
 reverb.chain(new Tone.Gain(2), masterBus);   // +6 dB: normaliziran posnetek dvorane je tih
 const reverbIn = new Tone.Filter(220, "highpass").connect(reverb); // brez blata v nizkih tonih
 
-// Plošči (DJ okno) gresta mimo "gate", zato ju gumb stop v glavnem oknu ne utiša.
-const djBus = new Tone.Gain(0.8).connect(limiter);
-
 // ================= Gradniki efektov =================
 // Poveže zaporedje vozlišč; podpira Tone vozlišča in naše sestavljene efekte ({input, output}).
 function link(...nodes) {
@@ -233,7 +230,11 @@ function faderGain(v) {
 }
 
 const tracks = [0, 1, 2].map(makeTrack);
-let selected = 0;
+let selected = 0;                        // 0–2 = lik, "A" ali "B" = plošča
+let lastTrack = 0;                       // zadnji izbran lik (MIDI tipke igrajo vedno lik)
+// Kanal izbranega zvoka ali plošče; plošča dobi kanal šele, ko naložiš zvok.
+const chan = () => decks[selected]?.ch ?? tracks[lastTrack];
+const allChannels = () => [...tracks, ...Object.values(decks).flatMap((d) => d.ch ?? [])];
 
 // ================= Vzorčevalnik: glasovi z ovojnico ADSR =================
 function semitones(t, note) {
@@ -338,6 +339,7 @@ new Tone.Loop((time) => {
   const now = tick++;
   if (now % TICKS_PER_BAR === 0) tracks.forEach((t) => playRandom(t, now / TICKS_PER_BAR, time));
   tracks.forEach((t) => playTick(t, now, time));
+  syncDecks(now, time);
 }, "16n").start(0);
 tracks.forEach(updateTiming);
 
@@ -537,7 +539,7 @@ function toast(msg, ms = 2200) {
 }
 
 function needsSound() {
-  if (!tracks[selected].fwd) toast("Record a sound first");
+  if (!chan().fwd) toast("Record a sound first");
 }
 
 // ================= Zvok: zagon, iPhone =================
@@ -887,7 +889,12 @@ shapeEls.forEach((el, r) => {
 // Vsi gumbi in drsniki pokažejo nastavitve izbranega zvoka.
 function select(r) {
   selected = r;
-  const t = tracks[r];
+  const onDeck = r in decks;
+  if (!onDeck) lastTrack = r;
+  const t = chan();
+  // na ploščo vplivajo efekti, filter in feedback; ostali gumbi zbledijo
+  appEl.classList.toggle("on-deck", onDeck);
+  pickEls.forEach((el) => el.classList.toggle("selected", el.dataset.deck === r));
   shapeEls.forEach((el, i) => el.classList.toggle("selected", i === r && !!tracks[i].fwd));
   for (const k in knobEls) knobEls[k].setValue(t.knobs[k], false);
   bpmSlider.setValue(bpm, false);
@@ -933,7 +940,8 @@ const dbText = (g) => (g <= 0.0001 ? "−∞ dB" : `${(20 * Math.log10(g)).toFix
 for (const k in knobEls) {
   const el = knobEls[k];
   el.addEventListener("input", (e) => {
-    const t = tracks[selected];
+    if (selected in decks && !DECK_KNOBS.includes(k)) return;
+    const t = chan();
     t.knobs[k] = +e.target.value;
     applyKnob(t, k);
     toast(knobText(k, t.knobs[k]), 1200);
@@ -947,7 +955,8 @@ function setBpm(v) {
   bpm = Math.min(BPM.max, Math.max(BPM.min, Math.round(v)));   // skupen za vse tri zvoke
   transport.bpm.value = bpm;
   bpmInput.value = bpm;
-  tracks.forEach(updateTiming);
+  allChannels().forEach(updateTiming);
+  tempoDecks();
 }
 bpmSlider.addEventListener("input", (e) => setBpm(+e.target.value));
 
@@ -969,7 +978,7 @@ bpmInput.addEventListener("blur", () => {
 // ================= Hitrost 1/1 … 1/8 =================
 divEls.forEach((el) => {
   el.addEventListener("click", () => {
-    const t = tracks[selected];
+    const t = tracks[lastTrack];
     t.div = +el.dataset.div;
     divEls.forEach((b) => b.classList.toggle("on", b === el));
     updateTiming(t);
@@ -1000,13 +1009,14 @@ function applyEffect(t, name) {
 
 fxEls.forEach((el) => {
   el.addEventListener("click", () => {
-    const t = tracks[selected];
+    const t = chan();
     if (!t.fwd) { toast("Record a sound first"); return; }
     const name = el.dataset.fx;
     t.on[name] = !t.on[name];
     el.classList.toggle("on", t.on[name]);
     applyEffect(t, name);
-    preview(t);                          // takoj zaslišiš, kako zveni
+    if (selected in decks) { if (name === "nazaj") fillDeck(selected, true); }
+    else preview(t);                     // takoj zaslišiš, kako zveni
   });
 });
 
@@ -1040,13 +1050,13 @@ function onMidi(e) {
 }
 
 function noteOn(note, vel) {
-  const t = tracks[selected];
+  const t = tracks[lastTrack];
   if (!t.fwd) { toast("Record a sound first"); return; }
   ensureAudio();
   noteOff(note);
   const v = trigger(t, Tone.immediate(), { note, velocity: Math.pow(vel, 1.3) });
   if (v) t.held.set(note, v);
-  flash(shapeEls[selected], "hit");
+  flash(shapeEls[lastTrack], "hit");
 }
 
 function noteOff(note) {
@@ -1128,11 +1138,14 @@ function stopPlayback() {
   gate.gain.rampTo(0, 0.08);
   tracks.forEach((t) => {
     stopAll(t);
-    t.feedback.mute(true);
-    t.fx.odmev.feedback.rampTo(0, 0.05);
     t.step = 0;
     movePlayhead(t, 0);
   });
+  allChannels().forEach((t) => {
+    t.feedback.mute(true);
+    t.fx.odmev.feedback.rampTo(0, 0.05);
+  });
+  refreshDecks();
   // ko se zanke izpraznijo, je izhod spet odprt (MIDI tipke igrajo tudi med stopom)
   clearTimeout(unmuteTimer);
   unmuteTimer = setTimeout(openGate, 2200);
@@ -1141,7 +1154,7 @@ function stopPlayback() {
 
 function openGate() {
   clearTimeout(unmuteTimer);
-  tracks.forEach((t) => {
+  allChannels().forEach((t) => {
     t.feedback.mute(false);
     t.fx.odmev.feedback.rampTo(0.38, 0.05);
   });
@@ -1155,7 +1168,10 @@ function startPlayback() {
   tracks.forEach((t) => Object.assign(t, { step: 0, live: t.cur, fade: null }));   // brez nedokončanih prehodov
   // takti se štejejo od začetka; pravkar vklopljen R (0) se oglasi takoj
   tracks.forEach((t) => { if (t.nextRandom) t.nextRandom = randInt(RANDOM.bars); });
+  // plošči začneta skupaj z ritmom
+  for (const id in decks) { Object.assign(decks[id], { origin: 0, from: 0 }); deckSend(id, "wait"); }
   if (transport.state !== "started") transport.start("+0.05");
+  refreshDecks();
   stopBtn.classList.remove("on");
 }
 
@@ -1185,9 +1201,9 @@ let edit = null;
 // r = 0–2: zvok v ritmu, "A" ali "B": plošča v DJ oknu.
 function openEditor(r) {
   closeEditor();
-  if (decks[r]) deckMotor(r, false);     // plošča med izbiranjem miruje
-  else select(r);
+  if (!decks[r]) select(r);
   edit = { r, raw: null, sr: 0, dur: 1, start: 0, end: 1, fade: 0, sample: null, changed: false, ws: null };
+  refreshDecks();                        // plošča, ki jo urejaš, miruje
   editTimer.textContent = "00:00:00";
   editBack.hidden = false;
   appEl.classList.add("editing");        // obvestila se pokažejo pod oknom
@@ -1222,8 +1238,8 @@ function closeEditor() {
   endAudition();
   stopPreview();
   edit.ws?.destroy();
-  if (decks[edit.r]) deckMotor(edit.r, true);
   edit = null;
+  refreshDecks();
   editBack.hidden = true;
   appEl.classList.remove("editing");
 }
@@ -1405,7 +1421,7 @@ function playCut() {
   if (!edit?.raw || micRec || micBusy) return;
   stopPreview();
   if (decks[edit.r]) {                   // za ploščo: surov zvok takoj, ritem igra naprej
-    const { data, sr } = deckSound(editedSound());
+    const { data, sr } = deckSound(editedSound(), !!decks[edit.r].ch?.on.nazaj);
     pv.deck = playBuffer(data, sr);
     return;
   }
@@ -1483,49 +1499,86 @@ editorEl.addEventListener("click", (e) => {
 });
 
 // ================= DJ okno: dve plošči za praskanje =================
-// Figma, okvir 76:152. Plošči se vrtita sami in ponavljata zvok. Prst ploščo ustavi ali z njo praska,
-// ko jo spusti, se vrti naprej. A in B ob plošči odpreta okno zvoka, cue vrne ploščo na začetek.
-// Ritem ves čas igra naprej. Ob vrnitvi v glavno okno se plošči ustavita.
-const TURN_SEC = 1.8;                    // en obrat plošče (33⅓ obratov na minuto)
+// Figma, okvir 76:152. Plošči se vrtita sami in ponavljata zvok v taktu z ritmom. Prst ploščo ustavi
+// ali z njo praska; ko jo spusti, se vrti naprej in se na začetku zanke spet ujame s taktom.
+// A in B ob plošči odpreta okno zvoka, cue vrne ploščo na začetek. Plošči igrata tudi v glavnem oknu,
+// tam ju izbereš na gumbu z dvema ploščama in nanju vklopiš efekte, filter ali feedback.
+const TURN_BEATS = 2;                    // en obrat plošče = dve dobi, zato se z bpm vrti hitreje
+const HAND_TURN_SEC = 1.8;               // obrat z roko premakne toliko zvoka (33⅓ obratov), enako v deck-worklet.js
+const TICKS_PER_BEAT = 4;
+const LOOP_TRIM = 0.15;                  // za toliko dobe je zvok lahko daljši od zanke (konec se odreže)
+const NOTE_SEC = 0.225;                  // približna dolžina tona melodije, zaokrožena na takt
+const DECK_KNOBS = ["filter", "feedback"];
 const DJ_HINT = "Tap A or B to load a sound";
-const makeDeck = (id) => ({ id, el: $("deck" + id), node: null, cut: null, turn: TURN_SEC, angle: 0, shown: null });
+// origin = šestnajstinka, kjer se zanka začne; from = od katere šestnajstinke velja usklajevanje
+const makeDeck = (id) => ({
+  id, el: $("deck" + id), node: null, ch: null, snd: null, cut: null,
+  dur: 0, beats: 1, origin: 0, from: 0, angle: 0, shown: null,
+});
 const decks = { A: makeDeck("A"), B: makeDeck("B") };
 const djEl = $("dj"), xfadeEl = $("xfade");
-const xfade = new Tone.CrossFade(0.5).connect(djBus);   // enaka moč: na sredini slišiš obe plošči
+const pickEls = [...document.querySelectorAll(".pick")];
 let decksReady = null;
+let lastTick = { n: 0, time: 0 };        // nazadnje načrtovana šestnajstinka in njen čas
 
 function loadDecks() {
   const ctx = Tone.getContext();
-  decksReady ??= ctx.rawContext.audioWorklet.addModule("deck-worklet.js?v=1").then(() => {
+  decksReady ??= ctx.rawContext.audioWorklet.addModule("deck-worklet.js?v=2").then(() => {
     Object.values(decks).forEach((d) => {
       d.node = ctx.createAudioWorkletNode("deck", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1] });
-      d.node.port.onmessage = (e) => {
-        d.angle = (e.data.sec / d.turn) % 1;
-        d.speed = e.data.speed;
-      };
-      Tone.connect(d.node, d.id === "A" ? xfade.a : xfade.b);
+      d.node.port.onmessage = (e) => Object.assign(d, e.data);
+      Tone.connect(d.node, silent);      // dokler ni zvoka, plošča vrti samo sliko
     });
+    tempoDecks();
   });
   return decksReady;
 }
 loadDecks().catch((err) => console.warn(err));
 
 const deckSend = (id, type, more) => decks[id].node?.port.postMessage({ type, ...more });
-// Motor teče samo, ko je DJ okno odprto in se zvok plošče ne ureja.
-const deckMotor = (id, on) => deckSend(id, "motor", { on: on && !djEl.hidden });
 
-// Pripravi zvok za ploščo. Kratek zvok dobi tišino do polnega obrata, da se oglasi enkrat na obrat;
-// melodija se izpiše kot osem tonov v enem obratu.
-function deckSound({ fwd, notes }) {
-  const x = fwd.getChannelData(0), sr = fwd.sampleRate;
-  const full = Math.round(TURN_SEC * sr);
-  if (!notes) {
-    if (x.length >= full) return { data: x.slice(), sr };
-    const data = new Float32Array(full);
-    data.set(x);
-    return { data, sr };
+// Plošča se vrti, ko je odprto DJ okno ali ko ima zvok in ritem ni ustavljen; med urejanjem miruje.
+function refreshDecks() {
+  for (const id in decks) {
+    const on = (!djEl.hidden || (!!decks[id].cut && !stopped)) && edit?.r !== id;
+    deckSend(id, "motor", { on });
+    if (stopped) deckSend(id, "free");   // brez ritma se zanka vrti sama zase
   }
-  const data = new Float32Array(full), step = Math.floor(full / notes.length), edge = Math.round(sr * 0.01);
+}
+
+// Zanka = 1 ali 2 dobi, daljši zvok pa dobi cele takte (4, 8, 12 … dob). Višina zvoka se s tempom ne spremeni.
+function tempoDecks() {
+  const beat = 60 / bpm;
+  for (const id in decks) {
+    const d = decks[id];
+    if (d.snd?.notes) {                  // toni melodije padejo na takt, zato se s tempom izpišejo znova
+      clearTimeout(d.timer);
+      if (d.noteBpm !== bpm) d.timer = setTimeout(() => fillDeck(id, true), 120);
+    }
+    const need = d.dur / beat - LOOP_TRIM;
+    d.beats = need <= 1 ? 1 : need <= 2 ? 2 : Math.ceil(need / 4) * 4;
+    deckSend(id, "tempo", { loop: d.beats * beat, turn: TURN_BEATS * beat });
+  }
+}
+
+// Kliče skupna ura na vsako šestnajstinko, 0,2 s vnaprej.
+function syncDecks(now, time) {
+  lastTick = { n: now, time };
+  for (const id in decks) {
+    const d = decks[id];
+    if (now < d.from || (now - d.origin) % (d.beats * TICKS_PER_BEAT)) continue;
+    deckSend(id, "sync", { time, angle: ((now - d.origin) / (TICKS_PER_BEAT * TURN_BEATS)) % 1 });
+  }
+}
+
+// Zvok za ploščo, naprej ali obrnjen. Melodija se izpiše kot osem tonov v taktu.
+function deckSound({ fwd, rev, notes }, backwards) {
+  const buf = backwards ? rev : fwd;
+  const x = buf.getChannelData(0), sr = buf.sampleRate;
+  if (!notes) return { data: x.slice(), sr };
+  const grid = 15 / bpm;
+  const step = Math.round(grid * Math.pow(2, Math.round(Math.log2(NOTE_SEC / grid))) * sr);
+  const data = new Float32Array(step * notes.length), edge = Math.round(sr * 0.01);
   notes.forEach((note, n) => {
     const k = Math.pow(2, note / 12);
     for (let i = 0; i < step; i++) {
@@ -1540,37 +1593,77 @@ function deckSound({ fwd, notes }) {
 function playBuffer(data, sr) {
   const buf = Tone.getContext().createBuffer(1, data.length, sr);
   buf.copyToChannel(data, 0);
-  return new Tone.ToneBufferSource(buf).connect(djBus).start(Tone.immediate());
+  return new Tone.ToneBufferSource(buf).connect(masterBus).start(Tone.immediate());
+}
+
+// Pošlje zvok plošči. keep = zamenja zvok sredi vrtenja (rewind, nov tempo melodije),
+// sicer se nov zvok začne na naslednji dobi.
+function fillDeck(id, keep) {
+  const d = decks[id];
+  if (!d.snd) return;
+  const { data, sr } = deckSound(d.snd, !!d.ch.on.nazaj);
+  d.dur = data.length / sr;
+  d.noteBpm = bpm;
+  const running = transport.state === "started";
+  if (!keep && running) d.origin = d.from = Math.ceil(tick / TICKS_PER_BEAT) * TICKS_PER_BEAT;
+  deckSend(id, "load", { data, sr, keep, wait: running });
+  tempoDecks();
 }
 
 async function loadDeck(id, snd) {
   const d = decks[id], gen = resetGen;
   try { await loadDecks(); } catch { toast("This browser cannot play the decks"); return; }
   if (gen !== resetGen) return;
-  const { data, sr } = deckSound(snd);
-  const dur = data.length / sr;
-  // celo število obratov na zvok: pika je na desni vedno, ko se zvok začne
-  d.turn = dur / Math.max(1, Math.round(dur / TURN_SEC));
-  d.cut = snd.cut;
+  if (!d.ch) {                           // kanal z efekti nastane ob prvem zvoku
+    d.ch = makeTrack(id);
+    updateTiming(d.ch);
+    Tone.connect(d.node, d.ch.input);
+    setXfade(+xfadeEl.value);
+  }
+  Object.assign(d, { snd, cut: snd.cut });
+  d.ch.fwd = snd.fwd;
   d.el.classList.remove("empty");
-  deckSend(id, "load", { data, sr });
+  fillDeck(id, false);
+  refreshDecks();
+  select(id);
 }
 
 function clearDecks() {
   Object.values(decks).forEach((d) => {
-    d.cut = null;
-    d.turn = TURN_SEC;
+    clearTimeout(d.timer);
+    Object.assign(d, { snd: null, cut: null, dur: 0 });
     d.el.classList.add("empty");
     deckSend(d.id, "clear");
+    if (!d.ch) return;
+    Object.assign(d.ch, defaults(), { fwd: null });
+    DECK_KNOBS.forEach((k) => applyKnob(d.ch, k));
+    EFFECTS.forEach((name) => applyEffect(d.ch, name));
   });
   xfadeEl.setValue(0.5, false);
   setXfade(0.5);
+  refreshDecks();
 }
 
-// Tone.immediate(): brez zamika 0,2 s, ki ga uporablja ritem
-function setXfade(v) { xfade.fade.rampTo(v, 0.01, Tone.immediate()); }
+// Krivulja enake moči: na sredini slišiš obe plošči. Tone.immediate() = brez zamika 0,2 s, ki ga uporablja ritem.
+function setXfade(v) {
+  const gain = { A: Math.cos((v * Math.PI) / 2), B: Math.sin((v * Math.PI) / 2) };
+  for (const id in decks) decks[id].ch?.fader.gain.rampTo(gain[id], 0.01, Tone.immediate());
+}
 xfadeEl.addEventListener("input", (e) => setXfade(+e.target.value));
 onDoubleTap(xfadeEl, () => xfadeEl.setValue(0.5, true));
+
+// Gumb z dvema ploščama: prazna plošča odpre DJ okno, plošča z zvokom se izbere, dva hitra dotika odpreta okno.
+pickEls.forEach((el) => {
+  const id = el.dataset.deck;
+  let last = 0;
+  el.addEventListener("click", () => {
+    const now = performance.now(), double = now - last < DOUBLE_TAP_MS;
+    last = double ? 0 : now;
+    if (double || !decks[id].cut) { openDj(); return; }
+    select(id);
+    toast(`deck ${id} – double-tap to open`, 1400);
+  });
+});
 
 function drawDecks() {
   if (djEl.hidden) return;
@@ -1586,20 +1679,31 @@ async function openDj() {
   if (!djEl.hidden) return;
   djEl.hidden = false;
   appEl.classList.add("dj");
+  toastEl.classList.remove("show");      // obvestilo iz glavnega okna tu ne velja več
+  if (stopped) openGate();               // plošči lahko igrata tudi brez ritma
   drawDecks();
   if (!decks.A.cut && !decks.B.cut) toast(DJ_HINT, 4000);
   try { await loadDecks(); } catch { toast("This browser cannot play the decks"); return; }
-  for (const id in decks) deckMotor(id, true);
+  refreshDecks();
 }
 
 function closeDj() {
   djEl.hidden = true;
   appEl.classList.remove("dj");
-  for (const id in decks) { deckSend(id, "release"); deckMotor(id, false); }
+  for (const id in decks) deckSend(id, "release");
+  refreshDecks();                        // plošči z zvokom se vrtita naprej
 }
 
-$("djOpen").addEventListener("click", openDj);
 $("djBack").addEventListener("click", closeDj);
+
+// Cue velja takoj; zanka se odslej začenja na šestnajstinki, ki je najbližja dotiku.
+function cueDeck(id) {
+  const d = decks[id];
+  const sixteenth = 15 / bpm;
+  d.origin = Math.round(lastTick.n + (Tone.immediate() - lastTick.time) / sixteenth);
+  d.from = d.origin + 1;
+  deckSend(id, "cue");
+}
 
 for (const id in decks) {
   const d = decks[id], el = d.el;
@@ -1626,7 +1730,7 @@ for (const id in decks) {
     const now = angleAt(e);
     if (now !== null && last !== null) {
       const turn = now - last - Math.round(now - last);     // najkrajša pot, tudi čez ničlo
-      deckSend(id, "move", { sec: turn * d.turn });
+      deckSend(id, "move", { sec: turn * HAND_TURN_SEC });
     }
     last = now;
   });
@@ -1640,7 +1744,7 @@ for (const id in decks) {
 
   $("load" + id).addEventListener("click", () => openEditor(id));
   // pointerdown: odziv takoj in tudi, ko drug prst že drži ploščo
-  $("cue" + id).addEventListener("pointerdown", () => deckSend(id, "cue"));
+  $("cue" + id).addEventListener("pointerdown", () => cueDeck(id));
 }
 
 // ================= Reset =================
@@ -1726,7 +1830,7 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 // Samo za preizkušanje (naslov s ?test): window.__rhythm.loadTestTone(0)
 if (new URLSearchParams(location.search).has("test")) {
   window.__rhythm = {
-    tracks, decks, xfade, toggleMix, mixTap: () => mixTap, loadDeck, djBus, clipper, trigger, noteOn, noteOff, prepareRecording, queueSound, undoSound, reverb, cutSound, openEditor, loadSound, moveCut, getSample, stepSeconds, setBpm, transport, getEdit: () => edit,
+    tracks, decks, select, cueDeck, toggleMix, mixTap: () => mixTap, loadDeck, clipper, trigger, noteOn, noteOff, prepareRecording, queueSound, undoSound, reverb, cutSound, openEditor, loadSound, moveCut, getSample, stepSeconds, setBpm, transport, getEdit: () => edit,
     async loadTestTone(r, freq = 220 * (r + 1)) {
       const sr = Tone.getContext().sampleRate;
       const data = new Float32Array(Math.round(sr * 0.4));

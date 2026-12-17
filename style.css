@@ -255,10 +255,25 @@ button:focus { outline: none; }
 #resetLabel { left: 132px; top: 717px; pointer-events: none; }
 
 /* ---------- Vhod v DJ okno ---------- */
-#djOpen { left: 95px; top: 741px; width: 63px; height: 32px; }
-#djOpen::before { content: ""; position: absolute; inset: -6px -8px -14px; }   /* večja površina za prst */
-#djOpen svg { display: block; position: relative; }
-#djOpen:active { transform: scale(.95); }
+#djOpen { position: absolute; left: 95px; top: 741px; width: 63px; height: 32px; }
+#djOpen svg { display: block; }
+.pick { top: 0; width: 31.5px; height: 32px; }
+.pick::before { content: ""; position: absolute; inset: -6px 0 -14px; }   /* večja površina za prst */
+.pick::after {              /* črna obroba = izbrana plošča */
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 5px;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+}
+.pick[data-deck="B"]::after { left: 5.5px; }
+.pick.selected::after { box-shadow: inset 0 0 0 2.5px #000; }
+.pick:active::after { background: rgba(255, 255, 255, .4); }
+
+/* Izbrana je plošča: gumbi, ki nanjo ne vplivajo, zbledijo */
+.on-deck :is(#attack, #decay, #sustain, #release, #pitch, .div-btn) { opacity: .35; pointer-events: none; }
 
 /* ---------- Efekti ---------- */
 .fx {

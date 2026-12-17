@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="style.css?v=20">
 
   <!-- Tone.js: zvočni pogon (vzorčevalnik, ovojnica, filtri, efekti, takt) -->
   <script src="https://unpkg.com/tone@15.1.22/build/Tone.js"></script>
@@ -113,7 +113,10 @@
     <p class="label" id="stopLabel">stop</p>
     <button id="reset" aria-label="Reset – clear everything"></button>
     <p class="label" id="resetLabel">reset</p>
-    <button id="djOpen" aria-label="Open the DJ window"><svg viewBox="0 0 63 32" width="63" height="32" aria-hidden="true"><rect width="63" height="32" fill="#d9d9d9"/><g fill="#f200ff"><circle cx="14.5" cy="16.5" r="11.5"/><circle cx="48.5" cy="16.5" r="11.5"/></g><g fill="#fff"><circle cx="14.5" cy="16.5" r="1.5"/><circle cx="48.5" cy="16.5" r="1.5"/><rect x="29" y="16" width="5" height="2"/></g><path d="M31.5 6.5V26.5" stroke="#fff" stroke-linecap="round"/></svg></button>
+    <div id="djOpen"><svg viewBox="0 0 63 32" width="63" height="32" aria-hidden="true"><rect width="63" height="32" fill="#d9d9d9"/><g fill="#f200ff"><circle cx="14.5" cy="16.5" r="11.5"/><circle cx="48.5" cy="16.5" r="11.5"/></g><g fill="#fff"><circle cx="14.5" cy="16.5" r="1.5"/><circle cx="48.5" cy="16.5" r="1.5"/><rect x="29" y="16" width="5" height="2"/></g><path d="M31.5 6.5V26.5" stroke="#fff" stroke-linecap="round"/></svg>
+      <button class="pick" data-deck="A" style="left:0" aria-label="Deck A"></button>
+      <button class="pick" data-deck="B" style="left:31.5px" aria-label="Deck B"></button>
+    </div>
 
     <!-- Efekti izbranega zvoka -->
     <button class="fx" data-fx="odmev"   style="left:183px;top:687px" aria-label="Effect echo"></button>
@@ -181,6 +184,6 @@
     </div>
   </main>
 
-  <script type="module" src="app.js?v=23"></script>
+  <script type="module" src="app.js?v=24"></script>
 </body>
 </html>
