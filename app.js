@@ -24,7 +24,7 @@ const MAX_VOICES = 8;                   // največ hkratnih glasov na kanal
 const MIDI_ROOT = 60;                   // tipka C4 = originalna višina posnetka
 const FADER_UNITY = 0.8;                // položaj drsnika za 0 dB (nad tem do +4 dB, kot v Abletonu)
 const GRID = { left: 14, colGap: 38, dotTops: [253, 313, 373], volTops: [230, 286, 347] };
-const NAMES = ["krog", "trikotnik", "kvadrat"];
+const NAMES = ["circle", "triangle", "square"];
 
 // Zamenjava zvoka z rdečim gumbom
 const QUANTIZE = "step";                // "step" = nov zvok nastopi na naslednji korak, "row" = na začetku vrstice
@@ -442,10 +442,10 @@ function swapSound(t, time) {
 // Vrne prejšnji zvok (prav tako kvantizirano). Še en dolg pritisk vrne nazaj novega.
 function undoSound(r) {
   const t = tracks[r];
-  if (!t.prev) { toast("Ni prejšnjega zvoka"); return; }
+  if (!t.prev) { toast("No previous sound"); return; }
   queueSound(r, t.prev);
   select(r);
-  toast(`${NAMES[r]}: prejšnji zvok`);
+  toast(`${NAMES[r]}: previous sound`);
 }
 
 function queueSound(r, bufs) {
@@ -533,7 +533,7 @@ function toast(msg, ms = 2200) {
 }
 
 function needsSound() {
-  if (!tracks[selected].fwd) toast("Najprej posnemi zvok");
+  if (!tracks[selected].fwd) toast("Record a sound first");
 }
 
 // ================= Zvok: zagon, iPhone =================
@@ -592,7 +592,7 @@ tracks.forEach((t, r) => {
   vol.addEventListener("input", (e) => {
     t.volume = +e.target.value;
     t.fader.gain.rampTo(faderGain(t.volume), 0.02);
-    toast(`glasnost ${NAMES[r]}: ${dbText(faderGain(t.volume))}`, 900);
+    toast(`volume ${NAMES[r]}: ${dbText(faderGain(t.volume))}`, 900);
   });
   onDoubleTap(vol, () => vol.setValue(FADER_UNITY, true));
   grid.appendChild(vol);
@@ -607,7 +607,7 @@ tracks.forEach((t, r) => {
     // prva sprememba pride že na začetku naslednjega takta, nato na vsake 2–4 takte
     t.nextRandom = t.nextRandom === null ? 0 : null;
     showRandom(t);
-    toast(t.nextRandom === null ? `naključje ${NAMES[r]}: izklopljeno` : `naključje ${NAMES[r]}: vklopljeno`, 900);
+    toast(t.nextRandom === null ? `random ${NAMES[r]}: off` : `random ${NAMES[r]}: on`, 900);
   });
   grid.appendChild(rnd);
   t.els.random = rnd;
@@ -688,7 +688,7 @@ async function startMicRecording(r) {
     closeMic();
     micBusy = false;
     setAudioSession("playback");
-    toast("Dovoli dostop do mikrofona");
+    toast("Please allow the microphone");
     console.warn(err);
     return;
   }
@@ -724,11 +724,11 @@ async function stopMicRecording() {
     }
     if (gen !== resetGen) return;
     const bufs = prepareRecording(data, Tone.getContext().sampleRate);
-    if (!bufs) { toast("Posnetek je prekratek"); return; }
+    if (!bufs) { toast("The recording is too short"); return; }
     micBusy = false;
     if (edit?.r === r) loadSound(bufs);  // star zvok igra naprej; nov nastopi šele ob OK
   } catch (err) {
-    toast("Snemanje ni uspelo");
+    toast("Recording failed");
     console.warn(err);
   } finally {
     micBusy = false;
@@ -764,7 +764,7 @@ function prepareRecording(data, sr) {
   highpass(data, sr, REC.highpassHz);    // dvakrat = 24 dB/oktavo, kot strm filter v Abletonovem EQ Eight
   let peak = 0;
   for (const v of data) peak = Math.max(peak, Math.abs(v));
-  if (peak < 0.003) toast("Skoraj nič se ne sliši – govori bližje telefonu");
+  if (peak < 0.003) toast("Too quiet – move closer to the phone");
   if (peak > 0) noiseGate(data, sr, peak * Math.pow(10, REC.gateDb / 20));
 
   let start = 0, end = data.length;
@@ -916,9 +916,9 @@ function knobText(k, v) {
   switch (k) {
     case "attack": case "decay": case "release": return `${k} ${ms(expTime(v, KNOBS[k]))}`;
     case "sustain": return `sustain ${dbText(v)}`;
-    case "pitch": return `pitch ${v > 0 ? "+" : ""}${v} pt`;
+    case "pitch": return `pitch ${v > 0 ? "+" : ""}${v} st`;
     case "filter":
-      if (Math.abs(v) < 0.01) return "filter izklopljen";
+      if (Math.abs(v) < 0.01) return "filter off";
       return v < 0 ? `lowpass ${hz(150 * Math.pow(20000 / 150, 1 + v))}` : `highpass ${hz(20 * Math.pow(150, v))}`;
     case "feedback": return `feedback ${Math.round(v * 100)} %`;
   }
@@ -957,7 +957,7 @@ bpmInput.addEventListener("keydown", (e) => {
 bpmInput.addEventListener("blur", () => {
   const v = parseInt(bpmInput.value, 10);
   if (Number.isNaN(v)) { bpmInput.value = bpm; return; }
-  if (v < BPM.min || v > BPM.max) toast(`bpm je lahko od ${BPM.min} do ${BPM.max}`);
+  if (v < BPM.min || v > BPM.max) toast(`bpm can be ${BPM.min} to ${BPM.max}`);
   setBpm(v);
   bpmSlider.setValue(bpm, false);
 });
@@ -979,10 +979,10 @@ document.querySelectorAll(".oct").forEach((b) => {
     const r = +b.dataset.track;
     const t = tracks[r];
     const o = Math.max(-OCTAVES, Math.min(OCTAVES, t.octave + +b.dataset.dir));
-    if (o === t.octave) { toast(o > 0 ? "Višje ne gre (C7)" : "Nižje ne gre (C1)"); return; }
+    if (o === t.octave) { toast(o > 0 ? "Highest octave (C7)" : "Lowest octave (C1)"); return; }
     t.octave = o;
     if (t.fwd) { select(r); preview(t); toast(`${NAMES[r]}: C${4 + o}`); }
-    else toast(`${NAMES[r]}: C${4 + o} – najprej posnemi zvok`);
+    else toast(`${NAMES[r]}: C${4 + o} – record a sound first`);
   });
 });
 
@@ -997,7 +997,7 @@ function applyEffect(t, name) {
 fxEls.forEach((el) => {
   el.addEventListener("click", () => {
     const t = tracks[selected];
-    if (!t.fwd) { toast("Najprej posnemi zvok"); return; }
+    if (!t.fwd) { toast("Record a sound first"); return; }
     const name = el.dataset.fx;
     t.on[name] = !t.on[name];
     el.classList.toggle("on", t.on[name]);
@@ -1021,7 +1021,7 @@ function enableMidi() {
       attach();
       if (e.port.type !== "input") return;
       if (e.port.state === "connected" && e.port.connection !== "open") toast("MIDI: " + e.port.name);
-      if (e.port.state === "disconnected") toast("MIDI naprava odklopljena");
+      if (e.port.state === "disconnected") toast("MIDI device disconnected");
     };
   }).catch(() => {});
 }
@@ -1037,7 +1037,7 @@ function onMidi(e) {
 
 function noteOn(note, vel) {
   const t = tracks[selected];
-  if (!t.fwd) { toast("Najprej posnemi zvok"); return; }
+  if (!t.fwd) { toast("Record a sound first"); return; }
   ensureAudio();
   noteOff(note);
   const v = trigger(t, Tone.immediate(), { note, velocity: Math.pow(vel, 1.3) });
@@ -1055,7 +1055,7 @@ function noteOff(note) {
 // ================= Snemanje ritma v WAV =================
 mixBtn.addEventListener("click", async () => {
   await ensureAudio();
-  try { await loadTaps(); } catch { toast("Ta brskalnik ne podpira snemanja"); return; }
+  try { await loadTaps(); } catch { toast("This browser cannot record"); return; }
   if (!mixRec) {
     mixTap.start();
     mixRec = { t0: performance.now() };
@@ -1068,9 +1068,9 @@ mixBtn.addEventListener("click", async () => {
   const gen = resetGen;
   const chans = await mixTap.stop();
   if (gen !== resetGen) return;
-  if (!chans[0].length) { toast("Posnetek je prazen"); return; }
+  if (!chans[0].length) { toast("The recording is empty"); return; }
   download(new Blob([encodeWav(chans, Tone.getContext().sampleRate)], { type: "audio/wav" }), fileName());
-  toast("WAV shranjen v Prenose");
+  toast("WAV saved to Downloads");
 });
 
 // WAV 24 bit stereo, nestisnjen (studijska kakovost, odpre se v Abletonu in na telefonu).
@@ -1155,8 +1155,8 @@ function startPlayback() {
 }
 
 stopBtn.addEventListener("click", () => {
-  if (!stopped) { stopPlayback(); toast("Ustavljeno – stop še enkrat za nadaljevanje"); }
-  else { startPlayback(); toast("Igra naprej"); }
+  if (!stopped) { stopPlayback(); toast("Stopped – press stop again to continue"); }
+  else { startPlayback(); toast("Playing"); }
 });
 
 // ================= Okno zvoka: snemanje, sampli, rezanje in izzven =================
@@ -1276,7 +1276,7 @@ async function pickSample(name) {
     const snd = await getSample(name);
     if (edit === mine && mine.wanted === name && !micRec && !micBusy) loadSound(snd);
   } catch (err) {
-    toast("Sampla ni mogoče naložiti");
+    toast("Could not load the sample");
     console.warn(err);
   }
 }
@@ -1299,7 +1299,7 @@ document.querySelectorAll(".find").forEach((el) => {
 fileInput.addEventListener("change", async () => {
   const file = fileInput.files[0], name = fileFor;
   if (!file) return;
-  if (file.size > MAX_FILE_MB * 1e6) { toast(`Datoteka je prevelika (največ ${MAX_FILE_MB} MB)`); return; }
+  if (file.size > MAX_FILE_MB * 1e6) { toast(`The file is too big (max ${MAX_FILE_MB} MB)`); return; }
   const mine = edit, gen = resetGen;
   if (mine) mine.wanted = `${name}-datoteka`;
   let snd = null;
@@ -1307,12 +1307,12 @@ fileInput.addEventListener("change", async () => {
     const buf = await Tone.getContext().decodeAudioData(await file.arrayBuffer());
     snd = prepareSample(buf, name);
   } catch (err) {
-    toast("Datoteke ni mogoče prebrati. Izberi mp3 ali wav.");
+    toast("Cannot read this file. Choose mp3 or wav.");
     console.warn(err);
     return;
   }
   if (gen !== resetGen) return;
-  if (!snd) { toast("V datoteki je sama tišina"); return; }
+  if (!snd) { toast("The file is silent"); return; }
   snd.drum = SAMPLES[name].drum;
   sampleRaw[name] = snd.raw;
   sampleCache[name] = Object.assign(Promise.resolve(snd), { custom: true });
@@ -1500,7 +1500,7 @@ $("reset").addEventListener("click", () => {
   select(0);
   recTimer.textContent = mixTimer.textContent = "00:00:00";
   refreshRows();
-  toast("Vse je pobrisano");
+  toast("Everything cleared");
 });
 
 // ================= Števci časa =================
