@@ -14,7 +14,7 @@ import WaveSurfer from "https://unpkg.com/wavesurfer.js@7.12.12/dist/wavesurfer.
 const Tone = window.Tone;
 
 // ================= Nastavitve =================
-const DESIGN = { w: 320, h: 755 };      // velikost okvirja v Figmi
+const DESIGN = { w: 320, h: 813 };      // velikost okvirja v Figmi
 const MAX_REC_SEC = 3;                  // najdaljši posnetek
 const STEPS = 8;
 const BPM = { min: 30, max: 240, def: 30 };
@@ -23,7 +23,7 @@ const OCTAVES = 3;                      // C1 … C7, začne pri C4
 const MAX_VOICES = 8;                   // največ hkratnih glasov na kanal
 const MIDI_ROOT = 60;                   // tipka C4 = originalna višina posnetka
 const FADER_UNITY = 0.8;                // položaj drsnika za 0 dB (nad tem do +4 dB, kot v Abletonu)
-const GRID = { left: 14, colGap: 38, dotTops: [253, 313, 373], volTops: [230, 286, 347] };
+const GRID = { left: 14, colGap: 38, dotTops: [298, 358, 418], volTops: [275, 331, 392] };
 const NAMES = ["circle", "triangle", "square"];
 
 // Zamenjava zvoka z rdečim gumbom
@@ -1463,7 +1463,7 @@ $("cutOk").addEventListener("click", () => {
 editorEl.addEventListener("click", (e) => {
   if (e.target !== editorEl) return;
   const box = editorEl.getBoundingClientRect();
-  if ((e.clientY - box.top) / box.height > 570 / 755) closeEditor();
+  if ((e.clientY - box.top) / box.height > 625 / DESIGN.h) closeEditor();
 });
 
 // ================= Reset =================

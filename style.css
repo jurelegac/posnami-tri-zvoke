@@ -1,4 +1,4 @@
-/* Vse mere so iz Figma okvirja "PROTOTIP 320X" (320 × 755). */
+/* Vse mere so iz Figma okvirja "PROTOTIP 320X" (320 × 813). */
 :root {
   --bg: #f200ff;
   --grey: #d9d9d9;
@@ -31,7 +31,7 @@ body {
 #app {
   position: relative;
   width: 320px;
-  height: 755px;
+  height: 813px;
   flex: none;
   background: var(--bg);
   overflow: hidden;
@@ -60,11 +60,11 @@ button:focus { outline: none; }
 }
 
 .timer { left: 0; width: 320px; text-align: center; font-variant-numeric: tabular-nums; }
-#recTimer { top: 149px; }
+#recTimer { top: 194px; }
 
 /* ---------- Oktave (- +) ---------- */
 .oct {
-  top: 18px;
+  top: 63px;
   width: 28px;
   height: 48px;
   font: 40px/48px "Inter", system-ui, sans-serif;
@@ -79,9 +79,9 @@ button:focus { outline: none; }
 .shape svg { display: block; overflow: visible; }
 .shape .body { fill: var(--grey); stroke: transparent; stroke-width: 2.5; transition: stroke .15s; }
 .shape .rec  { fill: var(--red); opacity: 0; }
-#shape0 { left: 22px;  top: 68px; width: 73px; height: 73px; }
-#shape1 { left: 108px; top: 68px; width: 98px; height: 74px; }  /* trikotnik zaseda zgornjih 73,5 px okvirja 98 × 98 */
-#shape2 { left: 219px; top: 68px; width: 73px; height: 73px; }
+#shape0 { left: 22px;  top: 113px; width: 73px; height: 73px; }
+#shape1 { left: 108px; top: 113px; width: 98px; height: 74px; }  /* trikotnik zaseda zgornjih 73,5 px okvirja 98 × 98 */
+#shape2 { left: 219px; top: 113px; width: 73px; height: 73px; }
 .shape.recording .rec { opacity: 1; animation: blink 1s steps(2, start) infinite; }
 .shape.selected .body { stroke: var(--white); }
 .shape.has-sound:active svg,
@@ -93,7 +93,7 @@ button:focus { outline: none; }
 @keyframes swap { from { transform: scale(1.1); } }
 
 /* ---------- Tempo ---------- */
-#bpmLabel { left: 22px; top: 179px; width: 62px; height: 15px; }
+#bpmLabel { left: 22px; top: 224px; width: 62px; height: 15px; }
 /* Število bpm je polje za vpis. Pisava 16 px, pomanjšana na 12 px, da iPhone ob tapu ne poveča strani. */
 #bpmInput {
   position: absolute;
@@ -116,11 +116,11 @@ button:focus { outline: none; }
   user-select: text;
 }
 #bpmInput:focus { text-decoration: underline; }
-#bpm { position: absolute; left: 85px; top: 175px; }
+#bpm { position: absolute; left: 85px; top: 220px; }
 
 /* ---------- Hitrost 1/1 … 1/8 ---------- */
 .div-btn {
-  top: 198px;
+  top: 243px;
   width: 23px;
   height: 23px;
   border-radius: 50%;
@@ -195,7 +195,7 @@ button:focus { outline: none; }
 
 /* ---------- Razdelilne črte ---------- */
 .rule { position: absolute; left: 8px; width: 303px; border-top: .5px solid var(--white); }
-.rule.vertical { left: 160px; top: 627px; width: 0; height: 120px; border-top: 0; border-left: .5px solid var(--white); }
+.rule.vertical { left: 160px; top: 672px; width: 0; height: 120px; border-top: 0; border-left: .5px solid var(--white); }
 
 /* ---------- Vrtljivi gumbi ---------- */
 .knob { position: absolute; }
@@ -204,7 +204,7 @@ button:focus { outline: none; }
 /* ---------- Snemanje ritma ---------- */
 #mixRec {
   left: 18px;
-  top: 649px;
+  top: 694px;
   width: 67px;
   height: 67px;
   border-radius: 50%;
@@ -222,11 +222,11 @@ button:focus { outline: none; }
 }
 #mixRec.recording .dot { opacity: 1; animation: blink 1s steps(2, start) infinite; }
 #mixRec:active { transform: scale(.97); }
-#mixTimer { left: 18px; width: 67px; top: 716px; text-align: center; font-variant-numeric: tabular-nums; }
+#mixTimer { left: 18px; width: 67px; top: 761px; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* ---------- Reset ---------- */
 /* ---------- Stop ---------- */
-#stop { left: 102px; top: 643px; width: 35px; height: 33px; }
+#stop { left: 102px; top: 688px; width: 35px; height: 33px; }
 #stop::before {             /* siv kvadratek 23 px, črn = ustavljeno */
   content: "";
   position: absolute;
@@ -238,9 +238,9 @@ button:focus { outline: none; }
 }
 #stop.on::before { background: #000; }
 #stop:active::before { transform: scale(.9); }
-#stopLabel { left: 107px; top: 672px; pointer-events: none; }
+#stopLabel { left: 107px; top: 717px; pointer-events: none; }
 
-#reset { left: 102px; top: 687px; width: 35px; height: 29px; }
+#reset { left: 102px; top: 732px; width: 35px; height: 29px; }
 #reset::before {
   content: "";
   position: absolute;
@@ -252,7 +252,7 @@ button:focus { outline: none; }
   background: var(--grey);
 }
 #reset:active::before { transform: scale(.9); }
-#resetLabel { left: 105px; top: 716px; }
+#resetLabel { left: 105px; top: 761px; }
 
 /* ---------- Efekti ---------- */
 .fx {
@@ -283,7 +283,7 @@ button:focus { outline: none; }
   position: absolute;
   left: 10px;
   right: 10px;
-  top: 163px;
+  top: 208px;
   margin: 0;
   font-size: 11px;
   line-height: 13px;
@@ -294,9 +294,9 @@ button:focus { outline: none; }
   pointer-events: none;
 }
 #toast.show { opacity: 1; }
-.editing #toast { top: 575px; z-index: 60; color: var(--bg); }   /* v oknu pod gumbom OK */
+.editing #toast { top: 630px; z-index: 60; color: var(--bg); }   /* v oknu pod gumbom OK */
 
-/* ===== Okno zvoka (Figma "pop up_sound", 320 × 755) ===== */
+/* ===== Okno zvoka (Figma "pop up_sound", 320 × 813) ===== */
 #editBack {
   position: absolute;
   inset: 0;
@@ -304,18 +304,19 @@ button:focus { outline: none; }
   background: rgba(0, 0, 0, 0.25);
 }
 #editBack[hidden] { display: none; }
+html:has(.editing), body:has(.editing), #app.editing { background: var(--white); }   /* bel tudi rob ob oknu */
 #editor {
   position: absolute;
   left: 0;
   top: 0;
   width: 320px;
-  height: 755px;
+  height: 813px;
   background: var(--white);
 }
 #editWave {
   position: absolute;
   left: 19px;
-  top: 59px;
+  top: 114px;
   width: 283px;
   height: 67px;
   background: var(--bg);
@@ -345,7 +346,7 @@ button:focus { outline: none; }
 #cutLine {
   position: absolute;
   left: 40px;
-  top: 487px;
+  top: 542px;
   width: 245px;
   height: 1px;
   background: var(--grey);
@@ -365,18 +366,18 @@ button:focus { outline: none; }
 }
 .cut-handle.drag span { background: #000; }
 /* trikotnika na drsniku: 35 × 35, kot v Figmi (vidni del), gumb je večji za prst */
-#cutStart, #cutEnd { top: 461px; width: 43px; height: 51px; }
+#cutStart, #cutEnd { top: 516px; width: 43px; height: 51px; }
 #cutStart span, #cutEnd span { top: 8px; width: 35px; height: 35px; }
 #cutStart span { right: 0; clip-path: polygon(25% 6.7%, 100% 50%, 25% 93.3%); }
 #cutEnd span { left: 0; clip-path: polygon(75% 6.7%, 0 50%, 75% 93.3%); }
 #cutStart { margin-left: -8px; }
 /* trikotnik za izzven: 24 × 24, vrh kaže na mesto, kjer zvok začne pojenjati */
-#cutFade { top: 126px; width: 40px; height: 34px; margin-left: -20px; }
+#cutFade { top: 181px; width: 40px; height: 34px; margin-left: -20px; }
 #cutFade span { left: 8px; top: 0; width: 24px; height: 24px; clip-path: polygon(50% 0, 93.3% 75%, 6.7% 75%); }
 #cutOk {
   position: absolute;
   left: 144px;
-  top: 519px;
+  top: 574px;
   width: 33px;
   height: 33px;
   padding: 0;
@@ -391,7 +392,7 @@ button:focus { outline: none; }
 #editRec {
   position: absolute;
   left: 149px;
-  top: 23px;
+  top: 78px;
   width: 23px;
   height: 23px;
   border-radius: 50%;
@@ -404,7 +405,7 @@ button:focus { outline: none; }
 #editTimer {
   position: absolute;
   left: 134px;
-  top: 135px;
+  top: 190px;
   margin: 0;
   font: 12px/15px "Inter", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;

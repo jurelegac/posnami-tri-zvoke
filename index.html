@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <!-- Dizajn je narisan na 320 × 755 px; app.js ga poveča, da zapolni zaslon telefona ali iPada. -->
+  <!-- Dizajn je narisan na 320 × 813 px; app.js ga poveča, da zapolni zaslon telefona ali iPada. -->
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#f200ff">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=18">
 
   <!-- Tone.js: zvočni pogon (vzorčevalnik, ovojnica, filtri, efekti, takt) -->
   <script src="https://unpkg.com/tone@15.1.22/build/Tone.js"></script>
@@ -83,27 +83,27 @@
     <!-- Glasnost in 8 korakov za vsak zvok (ustvari app.js) -->
     <div id="grid"></div>
 
-    <div class="rule" style="top:409px"></div>
+    <div class="rule" style="top:454px"></div>
 
     <!-- Ovojnica ADSR izbranega zvoka -->
-    <webaudio-knob id="attack"  class="knob" style="left:14px;top:423px"  min="0" max="1" step="0.001" value="0" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
-    <webaudio-knob id="decay"   class="knob" style="left:89px;top:423px"  min="0" max="1" step="0.001" value="0.5" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
-    <webaudio-knob id="sustain" class="knob" style="left:164px;top:423px" min="0" max="1" step="0.001" value="1" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
-    <webaudio-knob id="release" class="knob" style="left:239px;top:423px" min="0" max="1" step="0.001" value="0.35" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
-    <p class="label knob-label" style="left:47.5px;top:493px">ATTACK</p>
-    <p class="label knob-label" style="left:122.5px;top:493px">DECAY</p>
-    <p class="label knob-label" style="left:197.5px;top:493px">SUSTAIN</p>
-    <p class="label knob-label" style="left:272.5px;top:493px">RELEASE</p>
+    <webaudio-knob id="attack"  class="knob" style="left:14px;top:468px"  min="0" max="1" step="0.001" value="0" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
+    <webaudio-knob id="decay"   class="knob" style="left:89px;top:468px"  min="0" max="1" step="0.001" value="0.5" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
+    <webaudio-knob id="sustain" class="knob" style="left:164px;top:468px" min="0" max="1" step="0.001" value="1" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
+    <webaudio-knob id="release" class="knob" style="left:239px;top:468px" min="0" max="1" step="0.001" value="0.35" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
+    <p class="label knob-label" style="left:47.5px;top:538px">ATTACK</p>
+    <p class="label knob-label" style="left:122.5px;top:538px">DECAY</p>
+    <p class="label knob-label" style="left:197.5px;top:538px">SUSTAIN</p>
+    <p class="label knob-label" style="left:272.5px;top:538px">RELEASE</p>
 
     <!-- Višina, filter in feedback izbranega zvoka -->
-    <webaudio-knob id="pitch"    class="knob" style="left:24px;top:528px"  min="-12" max="12" step="1" value="0" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
-    <webaudio-knob id="filter"   class="knob" style="left:129px;top:528px" min="-1" max="1" step="0.01" value="0" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
-    <webaudio-knob id="feedback" class="knob" style="left:232px;top:528px" min="0" max="1" step="0.01" value="0" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
-    <p class="label knob-label" style="left:57.5px;top:598px">pitch</p>
-    <p class="label knob-label" style="left:162.5px;top:598px">filter</p>
-    <p class="label knob-label" style="left:265.5px;top:598px">feedback</p>
+    <webaudio-knob id="pitch"    class="knob" style="left:24px;top:573px"  min="-12" max="12" step="1" value="0" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
+    <webaudio-knob id="filter"   class="knob" style="left:129px;top:573px" min="-1" max="1" step="0.01" value="0" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
+    <webaudio-knob id="feedback" class="knob" style="left:232px;top:573px" min="0" max="1" step="0.01" value="0" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
+    <p class="label knob-label" style="left:57.5px;top:643px">pitch</p>
+    <p class="label knob-label" style="left:162.5px;top:643px">filter</p>
+    <p class="label knob-label" style="left:265.5px;top:643px">feedback</p>
 
-    <div class="rule" style="top:627px"></div>
+    <div class="rule" style="top:672px"></div>
     <div class="rule vertical"></div>
 
     <!-- Snemanje ritma v WAV, stop in reset -->
@@ -115,18 +115,18 @@
     <p class="label" id="resetLabel">reset</p>
 
     <!-- Efekti izbranega zvoka -->
-    <button class="fx" data-fx="odmev"   style="left:183px;top:642px" aria-label="Effect echo"></button>
-    <button class="fx" data-fx="dvorana" style="left:227px;top:642px" aria-label="Effect hall"></button>
-    <button class="fx" data-fx="robot"   style="left:271px;top:642px" aria-label="Effect robot"></button>
-    <button class="fx" data-fx="vesolje" style="left:183px;top:693px" aria-label="Effect space"></button>
-    <button class="fx" data-fx="nazaj"   style="left:227px;top:693px" aria-label="Effect rewind"></button>
-    <button class="fx" data-fx="posast"  style="left:271px;top:693px" aria-label="Effect monster"></button>
-    <p class="label fx-label" style="left:183px;top:666px">echo</p>
-    <p class="label fx-label" style="left:230px;top:666px">hall</p>
-    <p class="label fx-label" style="left:270px;top:666px">robot</p>
-    <p class="label fx-label" style="left:180px;top:719px">space</p>
-    <p class="label fx-label" style="left:223px;top:719px">rewind</p>
-    <p class="label fx-label" style="left:263px;top:719px">monster</p>
+    <button class="fx" data-fx="odmev"   style="left:183px;top:687px" aria-label="Effect echo"></button>
+    <button class="fx" data-fx="dvorana" style="left:227px;top:687px" aria-label="Effect hall"></button>
+    <button class="fx" data-fx="robot"   style="left:271px;top:687px" aria-label="Effect robot"></button>
+    <button class="fx" data-fx="vesolje" style="left:183px;top:738px" aria-label="Effect space"></button>
+    <button class="fx" data-fx="nazaj"   style="left:227px;top:738px" aria-label="Effect rewind"></button>
+    <button class="fx" data-fx="posast"  style="left:271px;top:738px" aria-label="Effect monster"></button>
+    <p class="label fx-label" style="left:183px;top:711px">echo</p>
+    <p class="label fx-label" style="left:230px;top:711px">hall</p>
+    <p class="label fx-label" style="left:270px;top:711px">robot</p>
+    <p class="label fx-label" style="left:180px;top:764px">space</p>
+    <p class="label fx-label" style="left:223px;top:764px">rewind</p>
+    <p class="label fx-label" style="left:263px;top:764px">monster</p>
 
     <!-- Okno zvoka (Figma "pop up_sound"): posnemi ali izberi sampel, izreži in nastavi izzven -->
     <div id="editBack" hidden>
@@ -140,18 +140,18 @@
         </div>
         <button class="cut-handle" id="cutFade" aria-label="Fade out – drag left"><span></span></button>
         <p id="editTimer">00:00:00</p>
-        <button class="sample" data-sample="kick" style="left:19px;top:181px" aria-label="Kick"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><rect x="19" y="20" width="28" height="28" fill="#f200ff"/><ellipse cx="46.5" cy="34" rx="8.5" ry="14"/><ellipse cx="19" cy="34" rx="2" ry="14"/></svg><span style="left:24px;top:5px" aria-hidden="true">kick</span></button>
-        <button class="sample" data-sample="snare" style="left:127px;top:181px" aria-label="Snare"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><rect x="19" y="28" width="28" height="12" fill="#f200ff"/><ellipse cx="33" cy="28" rx="14" ry="3"/><ellipse cx="33" cy="40" rx="14" ry="3"/></svg><span style="left:19px;top:5px" aria-hidden="true">snare</span></button>
-        <button class="sample" data-sample="hihat" style="left:235px;top:181px" aria-label="Hi-hat"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><ellipse cx="33" cy="34" rx="14" ry="3"/></svg><span style="left:27px;top:5px" aria-hidden="true">hh</span></button>
-        <button class="sample" data-sample="bass" style="left:19px;top:311px" aria-label="Bass"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><path d="M11 27.5H55M11 34.5H55M11 41.5H55" stroke="#000"/></svg><span style="left:20px;top:4px" aria-hidden="true">bass</span></button>
-        <button class="sample" data-sample="synth" style="left:127px;top:311px" aria-label="Synth"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><path d="M21 20h7v28h-7zM30 20h7v28h-7zM39 20h7v28h-7z" fill="#f200ff"/><path d="M26 20h6v18h-6zM35 20h6v18h-6z" fill="#fff"/></svg><span style="left:19px;top:4px" aria-hidden="true">synth</span></button>
-        <button class="sample" data-sample="melody" style="left:235px;top:311px" aria-label="Melody"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><path d="M26.5 19V40M35.5 19V47M46.5 19V33" stroke="#000"/><g fill="#f200ff"><ellipse cx="24" cy="39.5" rx="4" ry="1.5"/><ellipse cx="33" cy="46.5" rx="4" ry="1.5"/><ellipse cx="44" cy="32.5" rx="4" ry="1.5"/></g></svg><span style="left:16px;top:4px" aria-hidden="true">melody</span></button>
-        <button class="find" data-find="kick" style="left:34px;top:258px" aria-label="Kick: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
-        <button class="find" data-find="snare" style="left:144px;top:258px" aria-label="Snare: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
-        <button class="find" data-find="hihat" style="left:252px;top:258px" aria-label="Hi-hat: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
-        <button class="find" data-find="bass" style="left:34px;top:388px" aria-label="Bass: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
-        <button class="find" data-find="synth" style="left:144px;top:388px" aria-label="Synth: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
-        <button class="find" data-find="melody" style="left:252px;top:388px" aria-label="Melody: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
+        <button class="sample" data-sample="kick" style="left:19px;top:236px" aria-label="Kick"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><rect x="19" y="20" width="28" height="28" fill="#f200ff"/><ellipse cx="46.5" cy="34" rx="8.5" ry="14"/><ellipse cx="19" cy="34" rx="2" ry="14"/></svg><span style="left:24px;top:5px" aria-hidden="true">kick</span></button>
+        <button class="sample" data-sample="snare" style="left:127px;top:236px" aria-label="Snare"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><rect x="19" y="28" width="28" height="12" fill="#f200ff"/><ellipse cx="33" cy="28" rx="14" ry="3"/><ellipse cx="33" cy="40" rx="14" ry="3"/></svg><span style="left:19px;top:5px" aria-hidden="true">snare</span></button>
+        <button class="sample" data-sample="hihat" style="left:235px;top:236px" aria-label="Hi-hat"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><ellipse cx="33" cy="34" rx="14" ry="3"/></svg><span style="left:27px;top:5px" aria-hidden="true">hh</span></button>
+        <button class="sample" data-sample="bass" style="left:19px;top:366px" aria-label="Bass"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><path d="M11 27.5H55M11 34.5H55M11 41.5H55" stroke="#000"/></svg><span style="left:20px;top:4px" aria-hidden="true">bass</span></button>
+        <button class="sample" data-sample="synth" style="left:127px;top:366px" aria-label="Synth"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><path d="M21 20h7v28h-7zM30 20h7v28h-7zM39 20h7v28h-7z" fill="#f200ff"/><path d="M26 20h6v18h-6zM35 20h6v18h-6z" fill="#fff"/></svg><span style="left:19px;top:4px" aria-hidden="true">synth</span></button>
+        <button class="sample" data-sample="melody" style="left:235px;top:366px" aria-label="Melody"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><path d="M26.5 19V40M35.5 19V47M46.5 19V33" stroke="#000"/><g fill="#f200ff"><ellipse cx="24" cy="39.5" rx="4" ry="1.5"/><ellipse cx="33" cy="46.5" rx="4" ry="1.5"/><ellipse cx="44" cy="32.5" rx="4" ry="1.5"/></g></svg><span style="left:16px;top:4px" aria-hidden="true">melody</span></button>
+        <button class="find" data-find="kick" style="left:34px;top:313px" aria-label="Kick: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
+        <button class="find" data-find="snare" style="left:144px;top:313px" aria-label="Snare: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
+        <button class="find" data-find="hihat" style="left:252px;top:313px" aria-label="Hi-hat: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
+        <button class="find" data-find="bass" style="left:34px;top:443px" aria-label="Bass: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
+        <button class="find" data-find="synth" style="left:144px;top:443px" aria-label="Synth: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
+        <button class="find" data-find="melody" style="left:252px;top:443px" aria-label="Melody: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
         <input type="file" id="sampleFile" accept=".mp3,.wav,audio/mpeg,audio/wav,audio/x-wav" aria-label="mp3 or wav file" hidden>
         <div id="cutLine"></div>
         <button class="cut-handle" id="cutStart" aria-label="Sound start"><span></span></button>
@@ -161,6 +161,6 @@
     </div>
   </main>
 
-  <script type="module" src="app.js?v=21"></script>
+  <script type="module" src="app.js?v=22"></script>
 </body>
 </html>
