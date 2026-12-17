@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20">
+  <link rel="stylesheet" href="style.css?v=21">
 
   <!-- Tone.js: zvočni pogon (vzorčevalnik, ovojnica, filtri, efekti, takt) -->
   <script src="https://unpkg.com/tone@15.1.22/build/Tone.js"></script>
@@ -125,30 +125,40 @@
     <button class="fx" data-fx="vesolje" style="left:183px;top:738px" aria-label="Effect space"></button>
     <button class="fx" data-fx="nazaj"   style="left:227px;top:738px" aria-label="Effect rewind"></button>
     <button class="fx" data-fx="posast"  style="left:271px;top:738px" aria-label="Effect monster"></button>
-    <p class="label fx-label" style="left:183px;top:711px">echo</p>
-    <p class="label fx-label" style="left:230px;top:711px">hall</p>
-    <p class="label fx-label" style="left:270px;top:711px">robot</p>
-    <p class="label fx-label" style="left:180px;top:764px">space</p>
-    <p class="label fx-label" style="left:223px;top:764px">rewind</p>
-    <p class="label fx-label" style="left:263px;top:764px">monster</p>
+    <p class="label fx-label" data-fx="odmev" style="left:183px;top:711px">echo</p>
+    <p class="label fx-label" data-fx="dvorana" style="left:230px;top:711px">hall</p>
+    <p class="label fx-label" data-fx="robot" style="left:270px;top:711px">robot</p>
+    <p class="label fx-label" data-fx="vesolje" style="left:180px;top:764px">space</p>
+    <p class="label fx-label" data-fx="nazaj" style="left:223px;top:764px">rewind</p>
+    <p class="label fx-label" data-fx="posast" style="left:263px;top:764px">monster</p>
+
+    <!-- Samo iPad (Figma TRIPOK_IPAD, 1180 × 820): vse je na eni strani -->
+    <div class="rule ipad-only" id="ipadRule"></div>
+    <p class="ipad-only" id="ipadTitle">TRIPOK</p>
 
     <!-- DJ okno (Figma, okvir 76:152): dve plošči za praskanje in drsnik med njima -->
     <div id="dj" role="dialog" aria-label="DJ window" hidden>
-      <button class="deck-load" id="loadA" style="top:54px" aria-label="Load a sound on deck A">A</button>
+      <button class="deck-load" id="loadA" style="top:54px" aria-label="Deck A">A<svg class="ipad-only" viewBox="0 0 14.73 13" width="14.73" height="13" aria-hidden="true"><path d="M7.36 13h1V1h-2v12zM8.07.29a1 1 0 0 0-1.41 0L.29 6.66a1 1 0 1 0 1.42 1.41l5.65-5.66 5.66 5.66a1 1 0 0 0 1.41-1.41z"/></svg></button>
       <div class="deck" id="deckA" style="top:73px" role="img" aria-label="Deck A – turn it with a finger"><span></span></div>
       <div id="xfadeMid"></div>
       <webaudio-slider id="xfade" min="0" max="1" step="0.005" value="0.5"
         width="261" height="19" knobwidth="41" knobheight="19" ditchlength="220"
         src="img/xfade-line.svg" knobsrc="img/xfade-knob.svg" tooltip="" aria-label="Crossfader A – B"></webaudio-slider>
+      <!-- iPad: pokončen drsnik, zgoraj A, spodaj B -->
+      <webaudio-slider id="xfadeV" class="ipad-only" min="0" max="1" step="0.005" value="0.5" direction="vert"
+        width="41" height="255" knobwidth="41" knobheight="19" ditchlength="236"
+        src="img/xfade-vline.svg" knobsrc="img/xfade-vknob.svg" tooltip="" aria-label="Crossfader A – B"></webaudio-slider>
+      <p class="ipad-only xfade-label" style="left:835px;top:316px">A</p>
+      <p class="ipad-only xfade-label" style="left:837px;top:612px">B</p>
       <div class="deck" id="deckB" style="top:391px" role="img" aria-label="Deck B – turn it with a finger"><span></span></div>
-      <button class="deck-load" id="loadB" style="top:630px" aria-label="Load a sound on deck B">B</button>
+      <button class="deck-load" id="loadB" style="top:630px" aria-label="Deck B">B<svg class="ipad-only" viewBox="0 0 14.73 13" width="14.73" height="13" aria-hidden="true"><path d="M7.36 13h1V1h-2v12zM8.07.29a1 1 0 0 0-1.41 0L.29 6.66a1 1 0 1 0 1.42 1.41l5.65-5.66 5.66 5.66a1 1 0 0 0 1.41-1.41z"/></svg></button>
       <button class="dj-btn" id="djBack" style="left:41px" aria-label="Back"><svg viewBox="0 0 35 35" width="35" height="35" aria-hidden="true"><path d="M28 18H7.5M13.5 11.5L7 18L13.5 24.5" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button id="djRec" aria-label="Record everything to WAV"><span class="dot"></span></button>
       <p class="label dj-label" id="djTimer" style="left:134px">00:00:00</p>
       <button class="dj-btn" id="cueA" style="left:194px" aria-label="Deck A to the start">A</button>
       <button class="dj-btn" id="cueB" style="left:243px" aria-label="Deck B to the start">B</button>
-      <p class="label dj-label" style="left:201px">cue</p>
-      <p class="label dj-label" style="left:250px">cue</p>
+      <p class="label dj-label cue-label" id="cueLabelA" style="left:201px">cue</p>
+      <p class="label dj-label cue-label" id="cueLabelB" style="left:250px">cue</p>
     </div>
 
     <!-- Okno zvoka (Figma "pop up_sound"): posnemi ali izberi sampel, izreži in nastavi izzven -->
@@ -175,6 +185,7 @@
         <button class="find" data-find="bass" style="left:34px;top:443px" aria-label="Bass: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
         <button class="find" data-find="synth" style="left:144px;top:443px" aria-label="Synth: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
         <button class="find" data-find="melody" style="left:252px;top:443px" aria-label="Melody: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
+        <button class="ipad-only" id="findAny" aria-label="Choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#000"/><circle cx="16.2635" cy="15.5564" r="6" fill="#f200ff"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#000"/></svg></button>
         <input type="file" id="sampleFile" accept=".mp3,.wav,audio/mpeg,audio/wav,audio/x-wav" aria-label="mp3 or wav file" hidden>
         <div id="cutLine"></div>
         <button class="cut-handle" id="cutStart" aria-label="Sound start"><span></span></button>
@@ -184,6 +195,6 @@
     </div>
   </main>
 
-  <script type="module" src="app.js?v=24"></script>
+  <script type="module" src="app.js?v=25"></script>
 </body>
 </html>

@@ -506,3 +506,147 @@ html:has(.editing, .dj), body:has(.editing, .dj), #app:is(.editing, .dj) { backg
 .find::before { content: ""; position: absolute; inset: -8px -14px -10px; }   /* večja površina za prst */
 .find svg { display: block; position: relative; overflow: visible; }
 .find:active { transform: scale(.9); }
+
+/* =====================================================================
+   iPad, ležeče (Figma "TRIPOK_IPAD", 1180 × 820). Vse je na eni strani:
+   liki in ritem levo, efekti, sampli in rezanje desno zgoraj, plošči desno spodaj.
+   app.js doda #app razred "ipad", ko je zaslon ležeč in dovolj velik.
+   ===================================================================== */
+.ipad-only { display: none; }
+#app.ipad { width: 1180px; height: 820px; }
+.ipad .ipad-only { display: block; }
+.ipad :is(.rule:not(#ipadRule), #djOpen, #djBack, #djRec, #djTimer, #xfade, #xfadeMid, .find) { display: none; }
+
+/* oktave */
+.ipad .oct { top: 43px; }
+.ipad .oct[data-track="0"][data-dir="-1"] { left: 62px !important; }
+.ipad .oct[data-track="0"][data-dir="1"]  { left: 110px !important; }
+.ipad .oct[data-track="1"][data-dir="-1"] { left: 216px !important; }
+.ipad .oct[data-track="1"][data-dir="1"]  { left: 264px !important; }
+.ipad .oct[data-track="2"][data-dir="-1"] { left: 369px !important; }
+.ipad .oct[data-track="2"][data-dir="1"]  { left: 417px !important; }
+
+/* liki: izbran lik ima v sredini rdeč znak (krogec, trikotnik, kvadrat) */
+.ipad .shape svg { width: 100%; height: auto; }
+.ipad #shape0 { left: 42px; top: 106px; width: 113.97px; height: 113.97px; }
+.ipad #shape1 { left: 176.27px; top: 106px; width: 153px; height: 115px; }
+.ipad #shape2 { left: 349.56px; top: 106px; width: 113.97px; height: 113.97px; }
+.ipad #shape0 .rec { transform: translateY(-23px); }      /* krogec na sredino kroga */
+.ipad .shape.selected .body { stroke: transparent; }
+.ipad .shape.selected .rec { opacity: 1; }
+.ipad #recTimer { left: 0; width: 505.2px; top: 235px; }
+
+/* ritem: vsaka vrstica je telefonska, povečana 1,436-krat */
+.ipad .row { transform-origin: 0 0; transform: translate(21.9px, 0) scale(1.4359); }
+.ipad .row0 { top: 309.9px !important; }
+.ipad .row1 { top: 401.9px !important; }
+.ipad .row2 { top: 493.9px !important; }
+.ipad .row .vol { top: -23px !important; }
+.ipad .row .random { top: -25px !important; }
+
+/* tempo in hitrost */
+.ipad #bpmLabel { left: 791px; top: 64px; }
+.ipad #bpm { left: 854px; top: 60px; }
+.ipad .div-btn { top: 106px; width: 36.6px; height: 36.6px; line-height: 36.6px; }
+.ipad .div-btn[data-div="1"] { left: 854px !important; }
+.ipad .div-btn[data-div="2"] { left: 914.47px !important; }
+.ipad .div-btn[data-div="4"] { left: 974.93px !important; }
+.ipad .div-btn[data-div="8"] { left: 1035.4px !important; }
+
+/* vrtljivi gumbi */
+.ipad #attack  { left: 42px !important;  top: 582px !important; }
+.ipad #decay   { left: 117px !important; top: 582px !important; }
+.ipad #sustain { left: 192px !important; top: 582px !important; }
+.ipad #release { left: 267px !important; top: 582px !important; }
+.ipad #pitch    { left: 42px !important;  top: 690px !important; }
+.ipad #filter   { left: 117px !important; top: 690px !important; }
+.ipad #feedback { left: 192px !important; top: 690px !important; }
+.ipad .knob-label { top: 652px !important; }
+.ipad .knob-label:is(:nth-child(1 of .knob-label)) { left: 75.5px !important; }
+.ipad .knob-label:is(:nth-child(2 of .knob-label)) { left: 150.5px !important; }
+.ipad .knob-label:is(:nth-child(3 of .knob-label)) { left: 225.5px !important; }
+.ipad .knob-label:is(:nth-child(4 of .knob-label)) { left: 300.5px !important; }
+.ipad .knob-label:is(:nth-child(5 of .knob-label)) { left: 75.5px !important; top: 760px !important; }
+.ipad .knob-label:is(:nth-child(6 of .knob-label)) { left: 150.5px !important; top: 760px !important; }
+.ipad .knob-label:is(:nth-child(7 of .knob-label)) { left: 225.5px !important; top: 760px !important; }
+
+/* efekti v eni vrsti */
+.ipad .fx[data-fx="odmev"]   { left: 508px !important; top: 55px !important; }
+.ipad .fx[data-fx="dvorana"] { left: 552px !important; top: 55px !important; }
+.ipad .fx[data-fx="robot"]   { left: 596px !important; top: 55px !important; }
+.ipad .fx[data-fx="vesolje"] { left: 640px !important; top: 53px !important; }
+.ipad .fx[data-fx="nazaj"]   { left: 684px !important; top: 53px !important; }
+.ipad .fx[data-fx="posast"]  { left: 728px !important; top: 53px !important; }
+.ipad .fx-label[data-fx="odmev"]   { left: 508px !important; top: 79px !important; }
+.ipad .fx-label[data-fx="dvorana"] { left: 555px !important; top: 79px !important; }
+.ipad .fx-label[data-fx="robot"]   { left: 595px !important; top: 79px !important; }
+.ipad .fx-label[data-fx="vesolje"] { left: 636px !important; top: 77px !important; }
+.ipad .fx-label[data-fx="nazaj"]   { left: 679px !important; top: 77px !important; }
+.ipad .fx-label[data-fx="posast"]  { left: 720px !important; top: 77px !important; }
+
+/* stop, snemanje, reset */
+.ipad #mixRec { left: 806px; top: 703px; }
+.ipad #mixTimer { left: 806px; top: 770px; }
+.ipad #stop { left: 749px; top: 719px; }
+.ipad #stopLabel { left: 754px; top: 748px; }
+.ipad #reset { left: 898px; top: 719px; height: 29px; }
+.ipad #resetLabel { left: 901px; top: 748px; }
+
+#ipadRule { left: 507px; top: 290px; width: 615px; }
+#ipadTitle { position: absolute; left: 508px; top: 744px; margin: 0; font: 700 30px/36px "Inter", system-ui, sans-serif; color: var(--white); }
+/* obvestila nad napisom TRIPOK */
+.ipad #toast { left: 508px; right: auto; top: 712px; width: 230px; text-align: left; z-index: 60; }
+
+/* okno zvoka je na iPadu stalno desno zgoraj in ureja izbran lik ali ploščo */
+.ipad #editBack, .ipad #editBack[hidden] { display: block; background: none; pointer-events: none; }
+.ipad #editor { width: 1180px; height: 820px; background: none; pointer-events: none; }
+.ipad #editor > * { pointer-events: auto; }
+.ipad #editRec { left: 816px; top: 177px; }
+.ipad #editWave { left: 855px; top: 171px; width: 219px; height: 35px; background: var(--grey); }
+.ipad #editTimer { left: 924px; width: 81.2px; top: 212px; text-align: center; color: var(--white); }
+.ipad #cutLine { left: 876px; top: 253px; width: 198px; background: var(--white); }
+.ipad #cutStart, .ipad #cutEnd { top: 227px; }
+.ipad #cutFade { top: 206px; }
+.ipad #cutOk { left: 1089px; top: 172px; }
+.ipad .sample[data-sample="kick"]   { left: 508px !important; top: 112px !important; }
+.ipad .sample[data-sample="snare"]  { left: 585px !important; top: 112px !important; }
+.ipad .sample[data-sample="hihat"]  { left: 662px !important; top: 112px !important; }
+.ipad .sample[data-sample="bass"]   { left: 508px !important; top: 188px !important; }
+.ipad .sample[data-sample="synth"]  { left: 585px !important; top: 188px !important; }
+.ipad .sample[data-sample="melody"] { left: 662px !important; top: 188px !important; }
+.ipad .sample.on { box-shadow: 0 0 0 2.5px var(--red); }   /* izbran zvok: rdeča obroba */
+#findAny { left: 739px; top: 170px; width: 31.82px; height: 31.82px; }
+#findAny::before { content: ""; position: absolute; inset: -10px; }
+#findAny svg { display: block; position: relative; }
+#findAny:active { transform: scale(.9); }
+
+/* plošči */
+.ipad #dj, .ipad #dj[hidden] { display: block; background: none; pointer-events: none; }
+.ipad #dj > * { pointer-events: auto; }
+.ipad #deckA { left: 562px; top: 354px !important; }
+.ipad #deckB { left: 881px; top: 354px !important; }
+.deck.selected::after {     /* izbrana plošča: rdeča pika na sredini */
+  content: "";
+  position: absolute;
+  left: 108px;
+  top: 108px;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: var(--red);
+  pointer-events: none;
+}
+#app:not(.ipad) .deck.selected::after { display: none; }
+.ipad #loadA { left: 675px; top: 313px !important; }
+.ipad #loadB { left: 996px; top: 313px !important; }
+.deck-load svg { position: absolute; left: -1px; top: 15px; }
+.ipad #xfadeV { position: absolute; left: 821px; top: 346px; }
+.xfade-label { position: absolute; margin: 0; font: 700 16px/19px "Inter", system-ui, sans-serif; color: #000; pointer-events: none; }
+.ipad #cueA { left: 799px !important; top: 639px; }
+.ipad #cueB { left: 848px !important; top: 639px; }
+.ipad .cue-label { top: 678px; }
+.ipad #cueLabelA { left: 806px !important; }
+.ipad #cueLabelB { left: 855px !important; }
+
+/* vrstica ritma (glej .ipad .row zgoraj) */
+.row { position: absolute; left: 0; top: 0; width: 320px; height: 0; pointer-events: none; }

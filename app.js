@@ -14,7 +14,13 @@ import WaveSurfer from "https://unpkg.com/wavesurfer.js@7.12.12/dist/wavesurfer.
 const Tone = window.Tone;
 
 // ================= Nastavitve =================
-const DESIGN = { w: 320, h: 813 };      // velikost okvirja v Figmi
+// Velikost okvirja v Figmi: telefon (pokončno) in iPad (ležeče, vse na eni strani).
+const LAYOUTS = {
+  phone: { w: 320, h: 813, cut: { waveX: 19, waveW: 283, waveH: 67, tipMin: 46, tipMax: 277 } },
+  ipad: { w: 1180, h: 820, cut: { waveX: 855, waveW: 219, waveH: 35, tipMin: 882, tipMax: 1048 } },
+};
+const IPAD_MIN_SIDE = 600;              // ležeč zaslon, krajša stranica vsaj toliko = iPad postavitev
+const DESIGN = { w: 320, h: 813 };
 const MAX_REC_SEC = 15;                 // najdaljši posnetek
 const STEPS = 8;
 const BPM = { min: 30, max: 240, def: 30 };
@@ -233,7 +239,9 @@ const tracks = [0, 1, 2].map(makeTrack);
 let selected = 0;                        // 0–2 = lik, "A" ali "B" = plošča
 let lastTrack = 0;                       // zadnji izbran lik (MIDI tipke igrajo vedno lik)
 // Kanal izbranega zvoka ali plošče; plošča dobi kanal šele, ko naložiš zvok.
-const chan = () => decks[selected]?.ch ?? tracks[lastTrack];
+const noChannel = { fwd: null, ...defaults() };   // prazna plošča: gumbi ne spremenijo ničesar
+const chan = () => (selected in decks ? decks[selected].ch ?? noChannel : tracks[lastTrack]);
+const isIpad = () => appEl.classList.contains("ipad");
 const allChannels = () => [...tracks, ...Object.values(decks).flatMap((d) => d.ch ?? [])];
 
 // ================= Vzorčevalnik: glasovi z ovojnico ADSR =================
@@ -585,10 +593,15 @@ document.addEventListener("contextmenu", (e) => e.preventDefault());
 
 // ================= Mreža: glasnost, koraki, pikica =================
 const grid = $("grid");
+// Vsaka vrstica je svoj okvir (na iPadu povečan), zato so mere v njej relativne glede na krogce.
 tracks.forEach((t, r) => {
+  const row = document.createElement("div");
+  row.className = `row row${r}`;
+  row.style.top = GRID.dotTops[r] + "px";
+  grid.appendChild(row);
   const vol = document.createElement("webaudio-slider");
   vol.className = "vol";
-  vol.style.top = GRID.volTops[r] + "px";
+  vol.style.top = GRID.volTops[r] - GRID.dotTops[r] + "px";
   Object.entries({
     min: 0, max: 1, step: 0.005, value: FADER_UNITY,
     width: 260, height: 17, knobwidth: 5, knobheight: 17, ditchlength: 255,
@@ -601,13 +614,13 @@ tracks.forEach((t, r) => {
     toast(`volume ${NAMES[r]}: ${dbText(faderGain(t.volume))}`, 900);
   });
   onDoubleTap(vol, () => vol.setValue(FADER_UNITY, true));
-  grid.appendChild(vol);
+  row.appendChild(vol);
   t.els.vol = vol;
 
   const rnd = document.createElement("button");
   rnd.className = "random";
   rnd.textContent = "R";
-  rnd.style.top = GRID.volTops[r] - 2 + "px";
+  rnd.style.top = GRID.volTops[r] - 2 - GRID.dotTops[r] + "px";
   rnd.setAttribute("aria-label", `Sound ${r + 1}, random steps`);
   rnd.addEventListener("click", () => {
     // prva sprememba pride že na začetku naslednjega takta, nato na vsake 2–4 takte
@@ -615,7 +628,7 @@ tracks.forEach((t, r) => {
     showRandom(t);
     toast(t.nextRandom === null ? `random ${NAMES[r]}: off` : `random ${NAMES[r]}: on`, 900);
   });
-  grid.appendChild(rnd);
+  row.appendChild(rnd);
   t.els.random = rnd;
   showRandom(t);
 
@@ -624,19 +637,19 @@ tracks.forEach((t, r) => {
     const b = document.createElement("button");
     b.className = "step";
     b.style.left = GRID.left + s * GRID.colGap + "px";
-    b.style.top = GRID.dotTops[r] + "px";
+    b.style.top = "0px";
     b.setAttribute("aria-label", `Sound ${r + 1}, step ${s + 1}`);
     b.addEventListener("click", () => {
       t.steps[s] = !t.steps[s];
       showSteps(t);
     });
-    grid.appendChild(b);
+    row.appendChild(b);
     t.els.steps.push(b);
   }
 
   const ph = document.createElement("div");
   ph.className = "playhead";
-  grid.appendChild(ph);
+  row.appendChild(ph);
   t.els.playhead = ph;
   movePlayhead(t, 0);
 });
@@ -652,7 +665,7 @@ function showRandom(t) {
 
 function movePlayhead(t, step) {
   t.els.playhead.style.left = GRID.left + step * GRID.colGap + 7 + "px";
-  t.els.playhead.style.top = GRID.dotTops[t.r] + 7 + "px";
+  t.els.playhead.style.top = "7px";
 }
 
 function showStep(t, step, played) {
@@ -877,6 +890,11 @@ shapeEls.forEach((el, r) => {
     const t = tracks[r], now = performance.now();
     const double = lastTap.r === r && now - lastTap.at < DOUBLE_TAP_MS;
     lastTap = { r, at: now };
+    if (isIpad()) {                      // iPad: urejevalnik je že na strani
+      select(r);
+      if (t.fwd && transport.state !== "started") preview(t);
+      return;
+    }
     if (double || !(t.fwd || t.pending)) { lastTap.r = -1; openEditor(r); }
     else {
       select(r);                         // tiho: ritem teče naprej nedotaknjen
@@ -895,7 +913,9 @@ function select(r) {
   // na ploščo vplivajo efekti, filter in feedback; ostali gumbi zbledijo
   appEl.classList.toggle("on-deck", onDeck);
   pickEls.forEach((el) => el.classList.toggle("selected", el.dataset.deck === r));
-  shapeEls.forEach((el, i) => el.classList.toggle("selected", i === r && !!tracks[i].fwd));
+  shapeEls.forEach((el, i) => el.classList.toggle("selected", i === r && (isIpad() || !!tracks[i].fwd)));
+  for (const id in decks) decks[id].el.classList.toggle("selected", id === r);
+  if (isIpad() && edit?.r !== r) openEditor(r);   // urejevalnik pokaže izbran zvok
   for (const k in knobEls) knobEls[k].setValue(t.knobs[k], false);
   bpmSlider.setValue(bpm, false);
   bpmInput.value = bpm;
@@ -942,6 +962,7 @@ for (const k in knobEls) {
   el.addEventListener("input", (e) => {
     if (selected in decks && !DECK_KNOBS.includes(k)) return;
     const t = chan();
+    if (t === noChannel) return;
     t.knobs[k] = +e.target.value;
     applyKnob(t, k);
     toast(knobText(k, t.knobs[k]), 1200);
@@ -1187,7 +1208,7 @@ stopBtn.addEventListener("click", () => {
 // Ob vsakem spustu ročaja zaigra izrezani del; ob OK se nov zvok kvantizirano zamenja.
 // Lupa pod sličico zamenja sampel z datoteko mp3 ali wav z naprave.
 const CUT = {
-  waveX: 19, waveW: 283,        // roza polje v oknu (sekunde → pike za sliko in izzven)
+  waveX: 19, waveW: 283, waveH: 67,        // roza polje v oknu (sekunde → pike za sliko in izzven)
   tipMin: 46, tipMax: 277,      // konici trikotnikov na drsniku: 0 s … konec posnetka
   minSec: 0.03,                 // najkrajši izrez
   keyStep: 0.02,                // puščice na tipkovnici: 2 % posnetka
@@ -1201,12 +1222,15 @@ let edit = null;
 // r = 0–2: zvok v ritmu, "A" ali "B": plošča v DJ oknu.
 function openEditor(r) {
   closeEditor();
-  if (!decks[r]) select(r);
+  const ipad = isIpad();
+  if (!decks[r] && !ipad) select(r);
   edit = { r, raw: null, sr: 0, dur: 1, start: 0, end: 1, fade: 0, sample: null, changed: false, ws: null };
   refreshDecks();                        // plošča, ki jo urejaš, miruje
   editTimer.textContent = "00:00:00";
-  editBack.hidden = false;
-  appEl.classList.add("editing");        // obvestila se pokažejo pod oknom
+  if (!ipad) {
+    editBack.hidden = false;
+    appEl.classList.add("editing");      // obvestila se pokažejo pod oknom
+  }
   const now = decks[r] ? decks[r].cut : (tracks[r].pending ?? tracks[r]).cut;
   if (now) loadSound(now, false);        // obstoječ zvok lahko režeš naprej
   else drawCut();
@@ -1219,7 +1243,7 @@ function loadSound({ raw, sr, start = 0, end = raw.length / sr, fade = 0, sample
   Object.assign(edit, { snd: null, raw, sr, dur: raw.length / sr, start, end, fade, sample, notes, drum, changed });
   edit.ws = WaveSurfer.create({
     container: $("waveDraw"),
-    height: 67,
+    height: CUT.waveH,
     waveColor: "#000000",
     progressColor: "#000000",
     cursorWidth: 0,
@@ -1320,6 +1344,15 @@ document.querySelectorAll(".find").forEach((el) => {
   });
 });
 
+// iPad: ena lupa, datoteka gre naravnost v izbran lik ali ploščo (sampli ostanejo).
+$("findAny").addEventListener("click", () => {
+  if (!edit || micBusy) return;
+  cancelMicRecording();
+  fileFor = null;
+  fileInput.value = "";
+  fileInput.click();
+});
+
 fileInput.addEventListener("change", async () => {
   const file = fileInput.files[0], name = fileFor;
   if (!file) return;
@@ -1337,6 +1370,11 @@ fileInput.addEventListener("change", async () => {
   }
   if (gen !== resetGen) return;
   if (!snd) { toast("The file is silent"); return; }
+  if (!name) {
+    toast(file.name);
+    if (mine && edit === mine && !micRec && !micBusy) loadSound({ ...snd, sample: null });
+    return;
+  }
   snd.drum = SAMPLES[name].drum;
   sampleRaw[name] = snd.raw;
   sampleCache[name] = Object.assign(Promise.resolve(snd), { custom: true });
@@ -1370,7 +1408,8 @@ function drawCut() {
   $("dimL").style.width = `${wx(start)}px`;
   $("dimR").style.width = `${CUT.waveW - wx(end)}px`;
   const f0 = wx(end - fade), f1 = wx(end);
-  $("fadeShape").firstElementChild.setAttribute("points", `${f0},0 ${f1},0 ${f1},67`);
+  $("fadeShape").setAttribute("viewBox", `0 0 ${CUT.waveW} ${CUT.waveH}`);
+  $("fadeShape").firstElementChild.setAttribute("points", `${f0},0 ${f1},0 ${f1},${CUT.waveH}`);
   cutEls.start.style.left = `${tip(start) - 35}px`;
   cutEls.end.style.left = `${tip(end)}px`;
   cutEls.fade.style.left = `${CUT.waveX + wx(end - fade)}px`;
@@ -1417,15 +1456,36 @@ function stopPreview() {
   pv = { voice: null, src: null, timer: 0 };
 }
 
+// iPad: vsaka sprememba v urejevalniku takoj velja za izbran lik ali ploščo (lik na naslednjem koraku).
+function commitEdit() {
+  const { r } = edit;
+  const snd = (edit.snd = editedSound());
+  edit.changed = false;
+  if (decks[r]) loadDeck(r, snd);
+  else queueSound(r, snd);
+}
+
 function playCut() {
   if (!edit?.raw || micRec || micBusy) return;
   stopPreview();
-  if (decks[edit.r]) {                   // za ploščo: surov zvok takoj, ritem igra naprej
+  if (isIpad()) {
+    if (edit.changed) commitEdit();
+    if (!decks[edit.r] && transport.state !== "started") previewCut();
+    return;
+  }
+  if (decks[edit.r]) { previewCut(); return; }   // za ploščo: surov zvok takoj, ritem igra naprej
+  if (transport.state === "started") { audition(); return; }
+  previewCut();
+}
+
+// Zaigra izrezani del skozi kanal (ADSR, višina, efekti); plošča zaigra surov zvok.
+function previewCut() {
+  stopPreview();
+  if (decks[edit.r]) {
     const { data, sr } = deckSound(editedSound(), !!decks[edit.r].ch?.on.nazaj);
     pv.deck = playBuffer(data, sr);
     return;
   }
-  if (transport.state === "started") { audition(); return; }
   const t = { ...tracks[edit.r], ...soundOf(editedSound()) };
   const buf = t.on.nazaj ? t.rev : t.fwd;
   const play = (i) => {
@@ -1442,7 +1502,7 @@ Object.entries(cutEls).forEach(([which, el]) => {
   // pika na zaslonu → pika v oknu (aplikacija je povečana s scale())
   const localX = (e) => {
     const box = editorEl.getBoundingClientRect();
-    return ((e.clientX - box.left) / box.width) * 320;
+    return ((e.clientX - box.left) / box.width) * DESIGN.w;
   };
   const toSec = (x) => which === "fade"
     ? ((x - CUT.waveX) / CUT.waveW) * edit.dur
@@ -1483,6 +1543,7 @@ $("editWave").addEventListener("click", playCut);    // tap na sliko = poslušaj
 $("cutOk").addEventListener("click", () => {
   if (!edit || micBusy) return;
   if (micRec) { stopMicRecording(); return; }   // najprej konča snemanje in pokaže posnetek
+  if (isIpad()) { if (edit.raw) previewCut(); return; }   // iPad: zvok že velja, OK ga samo zaigra
   const { r, changed, raw } = edit;
   const snd = raw && changed ? edit.snd ?? editedSound() : null;
   closeEditor();
@@ -1540,7 +1601,7 @@ const deckSend = (id, type, more) => decks[id].node?.port.postMessage({ type, ..
 // Plošča se vrti, ko je odprto DJ okno ali ko ima zvok in ritem ni ustavljen; med urejanjem miruje.
 function refreshDecks() {
   for (const id in decks) {
-    const on = (!djEl.hidden || (!!decks[id].cut && !stopped)) && edit?.r !== id;
+    const on = isIpad() ? !stopped : (!djEl.hidden || (!!decks[id].cut && !stopped)) && edit?.r !== id;
     deckSend(id, "motor", { on });
     if (stopped) deckSend(id, "free");   // brez ritma se zanka vrti sama zase
   }
@@ -1640,6 +1701,7 @@ function clearDecks() {
     EFFECTS.forEach((name) => applyEffect(d.ch, name));
   });
   xfadeEl.setValue(0.5, false);
+  xfadeVEl.setValue(0.5, false);
   setXfade(0.5);
   refreshDecks();
 }
@@ -1649,8 +1711,12 @@ function setXfade(v) {
   const gain = { A: Math.cos((v * Math.PI) / 2), B: Math.sin((v * Math.PI) / 2) };
   for (const id in decks) decks[id].ch?.fader.gain.rampTo(gain[id], 0.01, Tone.immediate());
 }
-xfadeEl.addEventListener("input", (e) => setXfade(+e.target.value));
+// iPad ima pokončen drsnik (zgoraj A): vrednost je obrnjena, oba drsnika kažeta isto.
+const xfadeVEl = $("xfadeV");
+xfadeEl.addEventListener("input", (e) => { setXfade(+e.target.value); xfadeVEl.setValue(1 - e.target.value, false); });
+xfadeVEl.addEventListener("input", (e) => { setXfade(1 - e.target.value); xfadeEl.setValue(1 - e.target.value, false); });
 onDoubleTap(xfadeEl, () => xfadeEl.setValue(0.5, true));
+onDoubleTap(xfadeVEl, () => xfadeVEl.setValue(0.5, true));
 
 // Gumb z dvema ploščama: prazna plošča odpre DJ okno, plošča z zvokom se izbere, dva hitra dotika odpreta okno.
 pickEls.forEach((el) => {
@@ -1742,7 +1808,7 @@ for (const id in decks) {
   };
   ["pointerup", "pointercancel", "lostpointercapture"].forEach((ev) => el.addEventListener(ev, letGo));
 
-  $("load" + id).addEventListener("click", () => openEditor(id));
+  $("load" + id).addEventListener("click", () => (isIpad() ? select(id) : openEditor(id)));
   // pointerdown: odziv takoj in tudi, ko drug prst že drži ploščo
   $("cue" + id).addEventListener("pointerdown", () => cueDeck(id));
 }
@@ -1808,12 +1874,34 @@ function tickTimers() {
 // ================= Velikost zaslona (telefon, iPad) =================
 // Dizajn povečamo, kolikor dopušča zaslon, in ga sredinimo. Drsniki in gumbi merijo pot prsta
 // v zaslonskih pikah, zato jim občutljivost zmanjšamo za isti faktor – ročaj ostane pod prstom.
-const draggables = [bpmSlider, xfadeEl, ...Object.values(knobEls), ...tracks.map((t) => t.els.vol)];
+// Ležeč iPad (ali širok zaslon računalnika) dobi postavitev z vsem na eni strani.
+const draggables = [bpmSlider, xfadeEl, xfadeVEl, ...Object.values(knobEls), ...tracks.map((t) => t.els.vol)];
+function useLayout(ipad) {
+  if (isIpad() === ipad) return;
+  closeEditor();
+  closeDj();
+  appEl.classList.remove("editing", "dj");
+  appEl.classList.toggle("ipad", ipad);
+  const l = ipad ? LAYOUTS.ipad : LAYOUTS.phone;
+  Object.assign(DESIGN, { w: l.w, h: l.h });
+  Object.assign(CUT, l.cut);
+  djEl.hidden = !ipad;                   // na iPadu sta plošči vedno na strani
+  if (ipad) drawDecks();
+  refreshDecks();
+  select(selected);                      // na iPadu odpre urejevalnik izbranega zvoka
+}
+
 function fitToScreen() {
   const vv = window.visualViewport;
-  const s = Math.max(0.4, Math.min((vv ? vv.width : innerWidth) / DESIGN.w, (vv ? vv.height : innerHeight) / DESIGN.h));
+  const w = vv ? vv.width : innerWidth, h = vv ? vv.height : innerHeight;
+  useLayout(w > h && Math.min(w, h) >= IPAD_MIN_SIDE);
+  const s = Math.max(0.4, Math.min(w / DESIGN.w, h / DESIGN.h));
   appEl.style.transform = `scale(${s})`;
-  draggables.forEach((el) => { el.sensitivity = 1 / s; });
+  // gumbi merijo pot prsta v zaslonskih pikah: občutljivost glede na dejansko velikost na zaslonu
+  draggables.forEach((el) => {
+    const shown = el.getBoundingClientRect().width;
+    el.sensitivity = shown && el.offsetWidth ? el.offsetWidth / shown : 1 / s;
+  });
 }
 fitToScreen();
 addEventListener("resize", fitToScreen);
