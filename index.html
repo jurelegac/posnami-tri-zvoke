@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sl">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <!-- Dizajn je narisan na 320 × 755 px; app.js ga poveča, da zapolni zaslon telefona ali iPada. -->
@@ -8,19 +8,19 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Posnami tri zvoke</title>
+  <title>TRIPOK</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <meta name="apple-mobile-web-app-title" content="TRIPOK">
 
   <!-- Predogled povezave, ko jo nekdo pošlje v sporočilu -->
-  <meta name="description" content="Posnemi tri zvoke in iz njih sestavi svoj ritem.">
+  <meta name="description" content="Record three sounds and build your own rhythm.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Posnami tri zvoke">
-  <meta property="og:description" content="Posnemi tri zvoke in iz njih sestavi svoj ritem.">
+  <meta property="og:title" content="TRIPOK">
+  <meta property="og:description" content="Record three sounds and build your own rhythm.">
   <meta property="og:url" content="https://jurelegac.github.io/posnami-tri-zvoke/">
-  <meta property="og:image" content="https://jurelegac.github.io/posnami-tri-zvoke/icons/share.png">
+  <meta property="og:image" content="https://jurelegac.github.io/posnami-tri-zvoke/icons/share.png?v=2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
@@ -35,29 +35,29 @@
   <script src="https://cdn.jsdelivr.net/gh/g200kg/webaudio-controls@282610abc14e0ab3c6273a0b977ae5d6677f426c/webaudio-controls.js"></script>
 </head>
 <body>
-  <main id="app" aria-label="Ustvarjalec ritmov">
+  <main id="app" aria-label="Rhythm maker">
     <!-- Oktava vsakega zvoka: - dol, + gor (začne pri C4) -->
-    <button class="oct" data-track="0" data-dir="-1" style="left:22px"  aria-label="Zvok 1 oktavo nižje">-</button>
-    <button class="oct" data-track="0" data-dir="1"  style="left:70px"  aria-label="Zvok 1 oktavo višje">+</button>
-    <button class="oct" data-track="1" data-dir="-1" style="left:119px" aria-label="Zvok 2 oktavo nižje">-</button>
-    <button class="oct" data-track="1" data-dir="1"  style="left:167px" aria-label="Zvok 2 oktavo višje">+</button>
-    <button class="oct" data-track="2" data-dir="-1" style="left:219px" aria-label="Zvok 3 oktavo nižje">-</button>
-    <button class="oct" data-track="2" data-dir="1"  style="left:267px" aria-label="Zvok 3 oktavo višje">+</button>
+    <button class="oct" data-track="0" data-dir="-1" style="left:22px"  aria-label="Sound 1 octave down">-</button>
+    <button class="oct" data-track="0" data-dir="1"  style="left:70px"  aria-label="Sound 1 octave up">+</button>
+    <button class="oct" data-track="1" data-dir="-1" style="left:119px" aria-label="Sound 2 octave down">-</button>
+    <button class="oct" data-track="1" data-dir="1"  style="left:167px" aria-label="Sound 2 octave up">+</button>
+    <button class="oct" data-track="2" data-dir="-1" style="left:219px" aria-label="Sound 3 octave down">-</button>
+    <button class="oct" data-track="2" data-dir="1"  style="left:267px" aria-label="Sound 3 octave up">+</button>
 
     <!-- Trije gumbi za snemanje: krog, trikotnik, kvadrat -->
-    <button class="shape" id="shape0" aria-label="Zvok 1 (krog)">
+    <button class="shape" id="shape0" aria-label="Sound 1 (circle)">
       <svg viewBox="0 0 73 73" width="73" height="73">
         <circle class="body" cx="36.5" cy="36.5" r="36.5"/>
         <circle class="rec" cx="36.5" cy="59.5" r="11.5"/>
       </svg>
     </button>
-    <button class="shape" id="shape1" aria-label="Zvok 2 (trikotnik)">
+    <button class="shape" id="shape1" aria-label="Sound 2 (triangle)">
       <svg viewBox="0 0 98 98" width="98" height="98">
         <path class="body" d="M49 0L91.4352 73.5H6.5648L49 0Z"/>
         <path class="rec" d="M49 33L62.8564 57H35.1436L49 33Z"/>
       </svg>
     </button>
-    <button class="shape" id="shape2" aria-label="Zvok 3 (kvadrat)">
+    <button class="shape" id="shape2" aria-label="Sound 3 (square)">
       <svg viewBox="0 0 73 73" width="73" height="73">
         <rect class="body" x="0" y="0" width="73" height="73"/>
         <rect class="rec" x="23" y="23" width="27" height="27"/>
@@ -65,20 +65,20 @@
     </button>
 
     <p class="label timer" id="recTimer">00:00:00</p>
-    <p id="toast" role="status" lang="en"></p>
+    <p id="toast" role="status"></p>
 
     <!-- Tempo izbranega zvoka: drsnik ali vpis (tap na število) -->
     <label class="label" id="bpmLabel">bpm: <input id="bpmInput" type="text" inputmode="numeric"
-      pattern="[0-9]*" maxlength="3" value="30" aria-label="Vpiši bpm"></label>
+      pattern="[0-9]*" maxlength="3" value="30" aria-label="Enter bpm"></label>
     <webaudio-slider id="bpm" min="30" max="240" step="1" value="30"
       width="229" height="23" knobwidth="23" knobheight="23" ditchlength="206"
       src="img/bpm-line.svg" knobsrc="img/slider-knob.svg" tooltip=""></webaudio-slider>
 
     <!-- Hitrost izbranega zvoka: rdeč = ni izbran, črn = izbran -->
-    <button class="div-btn" data-div="1" style="left:166px" aria-label="Hitrost 1/1">1/1</button>
-    <button class="div-btn" data-div="2" style="left:204px" aria-label="Hitrost 1/2">1/2</button>
-    <button class="div-btn" data-div="4" style="left:242px" aria-label="Hitrost 1/4">1/4</button>
-    <button class="div-btn" data-div="8" style="left:280px" aria-label="Hitrost 1/8">1/8</button>
+    <button class="div-btn" data-div="1" style="left:166px" aria-label="Speed 1/1">1/1</button>
+    <button class="div-btn" data-div="2" style="left:204px" aria-label="Speed 1/2">1/2</button>
+    <button class="div-btn" data-div="4" style="left:242px" aria-label="Speed 1/4">1/4</button>
+    <button class="div-btn" data-div="8" style="left:280px" aria-label="Speed 1/8">1/8</button>
 
     <!-- Glasnost in 8 korakov za vsak zvok (ustvari app.js) -->
     <div id="grid"></div>
@@ -107,20 +107,20 @@
     <div class="rule vertical"></div>
 
     <!-- Snemanje ritma v WAV, stop in reset -->
-    <button id="mixRec" aria-label="Posnemi ritem v WAV"><span class="dot"></span></button>
+    <button id="mixRec" aria-label="Record the rhythm to WAV"><span class="dot"></span></button>
     <p class="label" id="mixTimer">00:00:00</p>
-    <button id="stop" aria-label="Stop – ustavi vse"></button>
+    <button id="stop" aria-label="Stop – stop everything"></button>
     <p class="label" id="stopLabel">stop</p>
-    <button id="reset" aria-label="Reset – pobriši vse"></button>
+    <button id="reset" aria-label="Reset – clear everything"></button>
     <p class="label" id="resetLabel">reset</p>
 
     <!-- Efekti izbranega zvoka -->
-    <button class="fx" data-fx="odmev"   style="left:183px;top:642px" aria-label="Efekt echo"></button>
-    <button class="fx" data-fx="dvorana" style="left:227px;top:642px" aria-label="Efekt hall"></button>
-    <button class="fx" data-fx="robot"   style="left:271px;top:642px" aria-label="Efekt robot"></button>
-    <button class="fx" data-fx="vesolje" style="left:183px;top:693px" aria-label="Efekt space"></button>
-    <button class="fx" data-fx="nazaj"   style="left:227px;top:693px" aria-label="Efekt rewind"></button>
-    <button class="fx" data-fx="posast"  style="left:271px;top:693px" aria-label="Efekt monster"></button>
+    <button class="fx" data-fx="odmev"   style="left:183px;top:642px" aria-label="Effect echo"></button>
+    <button class="fx" data-fx="dvorana" style="left:227px;top:642px" aria-label="Effect hall"></button>
+    <button class="fx" data-fx="robot"   style="left:271px;top:642px" aria-label="Effect robot"></button>
+    <button class="fx" data-fx="vesolje" style="left:183px;top:693px" aria-label="Effect space"></button>
+    <button class="fx" data-fx="nazaj"   style="left:227px;top:693px" aria-label="Effect rewind"></button>
+    <button class="fx" data-fx="posast"  style="left:271px;top:693px" aria-label="Effect monster"></button>
     <p class="label fx-label" style="left:183px;top:666px">echo</p>
     <p class="label fx-label" style="left:230px;top:666px">hall</p>
     <p class="label fx-label" style="left:270px;top:666px">robot</p>
@@ -130,37 +130,37 @@
 
     <!-- Okno zvoka (Figma "pop up_sound"): posnemi ali izberi sampel, izreži in nastavi izzven -->
     <div id="editBack" hidden>
-      <div id="editor" role="dialog" aria-label="Okno zvoka">
-        <button id="editRec" aria-label="Posnemi zvok"></button>
-        <div id="editWave" aria-label="Poslušaj izrezani del">
+      <div id="editor" role="dialog" aria-label="Sound window">
+        <button id="editRec" aria-label="Record a sound"></button>
+        <div id="editWave" aria-label="Play the trimmed part">
           <div id="waveDraw"></div>
           <div class="cut-dim" id="dimL"></div>
           <div class="cut-dim" id="dimR"></div>
           <svg id="fadeShape" viewBox="0 0 283 67" preserveAspectRatio="none"><polygon points="0,0 0,0 0,0"/></svg>
         </div>
-        <button class="cut-handle" id="cutFade" aria-label="Izzven – povleci levo"><span></span></button>
+        <button class="cut-handle" id="cutFade" aria-label="Fade out – drag left"><span></span></button>
         <p id="editTimer">00:00:00</p>
         <button class="sample" data-sample="kick" style="left:19px;top:181px" aria-label="Kick"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><rect x="19" y="20" width="28" height="28" fill="#f200ff"/><ellipse cx="46.5" cy="34" rx="8.5" ry="14"/><ellipse cx="19" cy="34" rx="2" ry="14"/></svg><span style="left:24px;top:5px" aria-hidden="true">kick</span></button>
         <button class="sample" data-sample="snare" style="left:127px;top:181px" aria-label="Snare"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><rect x="19" y="28" width="28" height="12" fill="#f200ff"/><ellipse cx="33" cy="28" rx="14" ry="3"/><ellipse cx="33" cy="40" rx="14" ry="3"/></svg><span style="left:19px;top:5px" aria-hidden="true">snare</span></button>
         <button class="sample" data-sample="hihat" style="left:235px;top:181px" aria-label="Hi-hat"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><ellipse cx="33" cy="34" rx="14" ry="3"/></svg><span style="left:27px;top:5px" aria-hidden="true">hh</span></button>
-        <button class="sample" data-sample="bass" style="left:19px;top:311px" aria-label="Bas"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><path d="M11 27.5H55M11 34.5H55M11 41.5H55" stroke="#000"/></svg><span style="left:20px;top:4px" aria-hidden="true">bass</span></button>
+        <button class="sample" data-sample="bass" style="left:19px;top:311px" aria-label="Bass"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><path d="M11 27.5H55M11 34.5H55M11 41.5H55" stroke="#000"/></svg><span style="left:20px;top:4px" aria-hidden="true">bass</span></button>
         <button class="sample" data-sample="synth" style="left:127px;top:311px" aria-label="Synth"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><path d="M21 20h7v28h-7zM30 20h7v28h-7zM39 20h7v28h-7z" fill="#f200ff"/><path d="M26 20h6v18h-6zM35 20h6v18h-6z" fill="#fff"/></svg><span style="left:19px;top:4px" aria-hidden="true">synth</span></button>
-        <button class="sample" data-sample="melody" style="left:235px;top:311px" aria-label="Melodija"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><path d="M26.5 19V40M35.5 19V47M46.5 19V33" stroke="#000"/><g fill="#f200ff"><ellipse cx="24" cy="39.5" rx="4" ry="1.5"/><ellipse cx="33" cy="46.5" rx="4" ry="1.5"/><ellipse cx="44" cy="32.5" rx="4" ry="1.5"/></g></svg><span style="left:16px;top:4px" aria-hidden="true">melody</span></button>
-        <button class="find" data-find="kick" style="left:34px;top:258px" aria-label="Kick: izberi mp3 ali wav z naprave"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
-        <button class="find" data-find="snare" style="left:144px;top:258px" aria-label="Snare: izberi mp3 ali wav z naprave"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
-        <button class="find" data-find="hihat" style="left:252px;top:258px" aria-label="Hi-hat: izberi mp3 ali wav z naprave"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
-        <button class="find" data-find="bass" style="left:34px;top:388px" aria-label="Bas: izberi mp3 ali wav z naprave"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
-        <button class="find" data-find="synth" style="left:144px;top:388px" aria-label="Synth: izberi mp3 ali wav z naprave"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
-        <button class="find" data-find="melody" style="left:252px;top:388px" aria-label="Melodija: izberi mp3 ali wav z naprave"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
-        <input type="file" id="sampleFile" accept=".mp3,.wav,audio/mpeg,audio/wav,audio/x-wav" aria-label="Datoteka mp3 ali wav" hidden>
+        <button class="sample" data-sample="melody" style="left:235px;top:311px" aria-label="Melody"><svg viewBox="0 0 67 67" width="67" height="67" aria-hidden="true"><path d="M26.5 19V40M35.5 19V47M46.5 19V33" stroke="#000"/><g fill="#f200ff"><ellipse cx="24" cy="39.5" rx="4" ry="1.5"/><ellipse cx="33" cy="46.5" rx="4" ry="1.5"/><ellipse cx="44" cy="32.5" rx="4" ry="1.5"/></g></svg><span style="left:16px;top:4px" aria-hidden="true">melody</span></button>
+        <button class="find" data-find="kick" style="left:34px;top:258px" aria-label="Kick: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
+        <button class="find" data-find="snare" style="left:144px;top:258px" aria-label="Snare: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
+        <button class="find" data-find="hihat" style="left:252px;top:258px" aria-label="Hi-hat: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
+        <button class="find" data-find="bass" style="left:34px;top:388px" aria-label="Bass: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
+        <button class="find" data-find="synth" style="left:144px;top:388px" aria-label="Synth: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
+        <button class="find" data-find="melody" style="left:252px;top:388px" aria-label="Melody: choose mp3 or wav from this device"><svg viewBox="0 0 31.82 31.82" width="31.82" height="31.82" aria-hidden="true"><circle cx="16.2635" cy="15.5563" r="11" fill="#f200ff"/><circle cx="16.2635" cy="15.5564" r="6" fill="#d9d9d9"/><rect x="9.19239" y="18.3848" width="6" height="13" rx="3" transform="rotate(45 9.19239 18.3848)" fill="#f200ff"/></svg></button>
+        <input type="file" id="sampleFile" accept=".mp3,.wav,audio/mpeg,audio/wav,audio/x-wav" aria-label="mp3 or wav file" hidden>
         <div id="cutLine"></div>
-        <button class="cut-handle" id="cutStart" aria-label="Začetek zvoka"><span></span></button>
-        <button class="cut-handle" id="cutEnd" aria-label="Konec zvoka"><span></span></button>
-        <button id="cutOk" aria-label="Potrdi">OK</button>
+        <button class="cut-handle" id="cutStart" aria-label="Sound start"><span></span></button>
+        <button class="cut-handle" id="cutEnd" aria-label="Sound end"><span></span></button>
+        <button id="cutOk" aria-label="Confirm">OK</button>
       </div>
     </div>
   </main>
 
-  <script type="module" src="app.js?v=20"></script>
+  <script type="module" src="app.js?v=21"></script>
 </body>
 </html>

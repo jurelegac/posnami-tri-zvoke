@@ -1,4 +1,4 @@
-// Posnami tri zvoke – ritmični vzorčevalnik za otroke.
+// TRIPOK – ritmični vzorčevalnik za otroke.
 //
 // Zgradba je kot v Abletonu: vsak posneti zvok je svoj kanal
 //   glasovi (vzorec + ADSR) → filter → pošast → robot → vesolje → odmev → feedback → glasnost → master
@@ -588,7 +588,7 @@ tracks.forEach((t, r) => {
     width: 260, height: 17, knobwidth: 5, knobheight: 17, ditchlength: 255,
     src: "img/vol-line.svg", knobsrc: "img/vol-knob.svg", tooltip: "",
   }).forEach(([k, v]) => vol.setAttribute(k, v));
-  vol.setAttribute("aria-label", `Glasnost zvoka ${r + 1}`);
+  vol.setAttribute("aria-label", `Sound ${r + 1} volume`);
   vol.addEventListener("input", (e) => {
     t.volume = +e.target.value;
     t.fader.gain.rampTo(faderGain(t.volume), 0.02);
@@ -602,7 +602,7 @@ tracks.forEach((t, r) => {
   rnd.className = "random";
   rnd.textContent = "R";
   rnd.style.top = GRID.volTops[r] - 2 + "px";
-  rnd.setAttribute("aria-label", `Zvok ${r + 1}, naključni koraki`);
+  rnd.setAttribute("aria-label", `Sound ${r + 1}, random steps`);
   rnd.addEventListener("click", () => {
     // prva sprememba pride že na začetku naslednjega takta, nato na vsake 2–4 takte
     t.nextRandom = t.nextRandom === null ? 0 : null;
@@ -619,7 +619,7 @@ tracks.forEach((t, r) => {
     b.className = "step";
     b.style.left = GRID.left + s * GRID.colGap + "px";
     b.style.top = GRID.dotTops[r] + "px";
-    b.setAttribute("aria-label", `Zvok ${r + 1}, korak ${s + 1}`);
+    b.setAttribute("aria-label", `Sound ${r + 1}, step ${s + 1}`);
     b.addEventListener("click", () => {
       t.steps[s] = !t.steps[s];
       showSteps(t);
@@ -1097,7 +1097,7 @@ function encodeWav(chans, sr) {
 function fileName() {
   const d = new Date();
   const p = (n) => String(n).padStart(2, "0");
-  return `ritem-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.wav`;
+  return `tripok-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.wav`;
 }
 
 function download(blob, name) {
@@ -1352,7 +1352,7 @@ function drawCut() {
   cutEls.fade.style.left = `${CUT.waveX + wx(end - fade)}px`;
   cutEls.start.setAttribute("aria-valuetext", `${start.toFixed(2)} s`);
   cutEls.end.setAttribute("aria-valuetext", `${end.toFixed(2)} s`);
-  cutEls.fade.setAttribute("aria-valuetext", `izzven ${fade.toFixed(2)} s`);
+  cutEls.fade.setAttribute("aria-valuetext", `fade out ${fade.toFixed(2)} s`);
 }
 
 // Premakne ročaj na čas `sec`; meje: začetek < konec, izzven znotraj izreza.
