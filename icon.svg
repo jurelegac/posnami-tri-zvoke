@@ -1,1 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" fill="#f200ff"/><circle cx="110" cy="230" r="70" fill="#D9D9D9"/><path d="M256 150L336 290H176Z" fill="#D9D9D9"/><rect x="332" y="160" width="140" height="140" fill="#D9D9D9"/><circle cx="256" cy="400" r="50" fill="#FF0000"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100" fill="none">
+<clipPath id="c"><rect width="100" height="100" rx="20"/></clipPath>
+<g clip-path="url(#c)">
+<rect width="100" height="100" rx="20" fill="#F200FF"/>
+<circle cx="27.5" cy="39.5" r="11.5" fill="#D9D9D9"/>
+<circle cx="27.5" cy="42.5" r="5.5" fill="#F200FF"/>
+<rect x="29" y="64" width="7" height="28" fill="black"/>
+<rect x="47" y="64" width="7" height="28" fill="black"/>
+<rect x="38" y="64" width="7" height="28" fill="black"/>
+<rect x="56" y="64" width="7" height="28" fill="black"/>
+<rect x="34" y="64" width="6" height="18" fill="white"/>
+<rect x="52" y="64" width="6" height="18" fill="white"/>
+<rect x="65" y="64" width="7" height="28" fill="black"/>
+<rect x="43" y="64" width="6" height="18" fill="white"/>
+<rect x="61" y="64" width="6" height="18" fill="white"/>
+<line x1="47.5" y1="34.5" x2="47.5" y2="54.5" stroke-linecap="round" stroke="black"/>
+<line x1="52.5" y1="34.5" x2="52.5" y2="54.5" stroke-linecap="round" stroke="black"/>
+<ellipse cx="45" cy="54.5" rx="4" ry="1.5" fill="#D9D9D9"/>
+<ellipse cx="55" cy="54.5" rx="4" ry="1.5" fill="#D9D9D9"/>
+<rect x="62" y="28" width="23" height="23" fill="#D9D9D9"/>
+<circle cx="73.5" cy="42.5" r="5.5" fill="#F200FF"/>
+<path d="M49.5 0L99.2965 18H-0.296459L49.5 0Z" fill="#D9D9D9"/>
+</g>
+</svg>
