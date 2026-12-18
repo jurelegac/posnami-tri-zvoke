@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=21">
+  <link rel="stylesheet" href="style.css?v=22">
 
   <!-- Tone.js: zvočni pogon (vzorčevalnik, ovojnica, filtri, efekti, takt) -->
   <script src="https://unpkg.com/tone@15.1.22/build/Tone.js"></script>
@@ -88,8 +88,8 @@
     <!-- Ovojnica ADSR izbranega zvoka -->
     <webaudio-knob id="attack"  class="knob" style="left:14px;top:468px"  min="0" max="1" step="0.001" value="0" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
     <webaudio-knob id="decay"   class="knob" style="left:89px;top:468px"  min="0" max="1" step="0.001" value="0.5" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
-    <webaudio-knob id="sustain" class="knob" style="left:164px;top:468px" min="0" max="1" step="0.001" value="1" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
-    <webaudio-knob id="release" class="knob" style="left:239px;top:468px" min="0" max="1" step="0.001" value="0.35" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
+    <webaudio-knob id="sustain" class="knob" style="left:164px;top:468px" min="0" max="1" step="0.001" value="0.708" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
+    <webaudio-knob id="release" class="knob" style="left:239px;top:468px" min="0" max="1" step="0.001" value="0.737" diameter="67" sprites="0" src="img/knob.svg" tooltip=""></webaudio-knob>
     <p class="label knob-label" style="left:47.5px;top:538px">ATTACK</p>
     <p class="label knob-label" style="left:122.5px;top:538px">DECAY</p>
     <p class="label knob-label" style="left:197.5px;top:538px">SUSTAIN</p>
@@ -138,7 +138,7 @@
 
     <!-- DJ okno (Figma, okvir 76:152): dve plošči za praskanje in drsnik med njima -->
     <div id="dj" role="dialog" aria-label="DJ window" hidden>
-      <button class="deck-load" id="loadA" style="top:54px" aria-label="Deck A">A<svg class="ipad-only" viewBox="0 0 14.73 13" width="14.73" height="13" aria-hidden="true"><path d="M7.36 13h1V1h-2v12zM8.07.29a1 1 0 0 0-1.41 0L.29 6.66a1 1 0 1 0 1.42 1.41l5.65-5.66 5.66 5.66a1 1 0 0 0 1.41-1.41z"/></svg></button>
+      <button class="deck-load" id="loadA" style="left:269px;top:48px" aria-label="Deck A">A</button>
       <div class="deck" id="deckA" style="top:73px" role="img" aria-label="Deck A – turn it with a finger"><span></span></div>
       <div id="xfadeMid"></div>
       <webaudio-slider id="xfade" min="0" max="1" step="0.005" value="0.5"
@@ -148,10 +148,19 @@
       <webaudio-slider id="xfadeV" class="ipad-only" min="0" max="1" step="0.005" value="0.5" direction="vert"
         width="41" height="255" knobwidth="41" knobheight="19" ditchlength="236"
         src="img/xfade-vline.svg" knobsrc="img/xfade-vknob.svg" tooltip="" aria-label="Crossfader A – B"></webaudio-slider>
-      <p class="ipad-only xfade-label" style="left:835px;top:316px">A</p>
-      <p class="ipad-only xfade-label" style="left:837px;top:612px">B</p>
-      <div class="deck" id="deckB" style="top:391px" role="img" aria-label="Deck B – turn it with a finger"><span></span></div>
-      <button class="deck-load" id="loadB" style="top:630px" aria-label="Deck B">B<svg class="ipad-only" viewBox="0 0 14.73 13" width="14.73" height="13" aria-hidden="true"><path d="M7.36 13h1V1h-2v12zM8.07.29a1 1 0 0 0-1.41 0L.29 6.66a1 1 0 1 0 1.42 1.41l5.65-5.66 5.66 5.66a1 1 0 0 0 1.41-1.41z"/></svg></button>
+      <p class="phone-only xfade-label" style="left:19px;top:342px">A</p>
+      <p class="phone-only xfade-label" style="left:295px;top:342px">B</p>
+      <p class="ipad-only xfade-label" style="left:838px;top:327px">A</p>
+      <p class="ipad-only xfade-label" style="left:838px;top:605px">B</p>
+      <!-- glasnost plošč (Figma "Group 42"): ročaj, črta in zvočnik -->
+      <div class="dvol" id="dvolA"><span class="dvol-line"></span><webaudio-slider id="volA" min="0" max="1" step="0.005" value="0.8"
+        width="78" height="24" knobwidth="7.18" knobheight="24" ditchlength="70.82"
+        src="img/dvol-bg.svg" knobsrc="img/dvol-knob.svg" tooltip="" aria-label="Deck A volume"></webaudio-slider><svg class="spk" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><rect y="2.5" width="7" height="7"/><path d="M8 2.5V9.5L12 12V0L8 2.5Z"/></svg></div>
+      <div class="dvol" id="dvolB"><span class="dvol-line"></span><webaudio-slider id="volB" min="0" max="1" step="0.005" value="0.8"
+        width="78" height="24" knobwidth="7.18" knobheight="24" ditchlength="70.82"
+        src="img/dvol-bg.svg" knobsrc="img/dvol-knob.svg" tooltip="" aria-label="Deck B volume"></webaudio-slider><svg class="spk" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><rect y="2.5" width="7" height="7"/><path d="M8 2.5V9.5L12 12V0L8 2.5Z"/></svg></div>
+      <div class="deck" id="deckB" style="top:411px" role="img" aria-label="Deck B – turn it with a finger"><span></span></div>
+      <button class="deck-load" id="loadB" style="left:268px;top:644px" aria-label="Deck B">B</button>
       <button class="dj-btn" id="djBack" style="left:41px" aria-label="Back"><svg viewBox="0 0 35 35" width="35" height="35" aria-hidden="true"><path d="M28 18H7.5M13.5 11.5L7 18L13.5 24.5" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button id="djRec" aria-label="Record everything to WAV"><span class="dot"></span></button>
       <p class="label dj-label" id="djTimer" style="left:134px">00:00:00</p>
@@ -195,6 +204,6 @@
     </div>
   </main>
 
-  <script type="module" src="app.js?v=25"></script>
+  <script type="module" src="app.js?v=26"></script>
 </body>
 </html>

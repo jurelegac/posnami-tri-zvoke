@@ -344,13 +344,16 @@ button:focus { outline: none; }
 }
 .deck.held { cursor: grabbing; }
 .deck.empty span { opacity: .3; }
-.deck-load {
-  left: 278px;
-  height: 19px;
-  font: 700 16px/19px "Inter", system-ui, sans-serif;
-  color: #000;
+.deck-load {               /* siv krog 31 px z roza črko (Figma "Ellipse 67") */
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  background: var(--grey);
+  font: 700 16px/31px "Inter", system-ui, sans-serif;
+  text-align: center;
+  color: var(--bg);
 }
-.deck-load::before { content: ""; position: absolute; inset: -14px -20px; }   /* večja površina za prst */
+.deck-load::before { content: ""; position: absolute; inset: -8px; }   /* večja površina za prst */
 .deck-load:active { transform: scale(1.25); }
 #xfadeMid { position: absolute; left: 159.5px; top: 337px; width: 1px; height: 27px; background: var(--grey); }
 #xfade { position: absolute; left: 29px; top: 331px; padding: 10px 0; }   /* odmik = večja površina za prst */
@@ -512,7 +515,7 @@ html:has(.editing, .dj), body:has(.editing, .dj), #app:is(.editing, .dj) { backg
    liki in ritem levo, efekti, sampli in rezanje desno zgoraj, plošči desno spodaj.
    app.js doda #app razred "ipad", ko je zaslon ležeč in dovolj velik.
    ===================================================================== */
-.ipad-only { display: none; }
+.ipad-only, .ipad-only.xfade-label { display: none; }
 #app.ipad { width: 1180px; height: 820px; }
 .ipad .ipad-only { display: block; }
 .ipad :is(.rule:not(#ipadRule), #djOpen, #djBack, #djRec, #djTimer, #xfade, #xfadeMid, .find) { display: none; }
@@ -637,11 +640,11 @@ html:has(.editing, .dj), body:has(.editing, .dj), #app:is(.editing, .dj) { backg
   pointer-events: none;
 }
 #app:not(.ipad) .deck.selected::after { display: none; }
-.ipad #loadA { left: 675px; top: 313px !important; }
-.ipad #loadB { left: 996px; top: 313px !important; }
-.deck-load svg { position: absolute; left: -1px; top: 15px; }
+.ipad #loadA { left: 666px !important; top: 308px !important; }
+.ipad #loadB { left: 985px !important; top: 308px !important; }
 .ipad #xfadeV { position: absolute; left: 821px; top: 346px; }
-.xfade-label { position: absolute; margin: 0; font: 700 16px/19px "Inter", system-ui, sans-serif; color: #000; pointer-events: none; }
+.xfade-label { position: absolute; margin: 0; font: 400 12px/15px "Inter", system-ui, sans-serif; color: #000; pointer-events: none; }
+.ipad .phone-only { display: none; }
 .ipad #cueA { left: 799px !important; top: 639px; }
 .ipad #cueB { left: 848px !important; top: 639px; }
 .ipad .cue-label { top: 678px; }
@@ -650,3 +653,19 @@ html:has(.editing, .dj), body:has(.editing, .dj), #app:is(.editing, .dj) { backg
 
 /* vrstica ritma (glej .ipad .row zgoraj) */
 .row { position: absolute; left: 0; top: 0; width: 320px; height: 0; pointer-events: none; }
+
+/* zvočnik na koncu drsnika glasnosti (Figma "Group 41") */
+.spk { position: absolute; fill: var(--grey); pointer-events: none; }
+.row .spk { left: 286px; top: -21px; }
+.ipad .row .spk { left: 305.8px; top: -18.7px; width: 8.36px; height: 8.36px; }   /* v povečani vrstici = 12 px */
+
+/* glasnost plošč: črta 2…78, ročaj 7 × 24, zvočnik desno (Figma "Group 42") */
+.dvol { position: absolute; width: 95px; height: 25px; }
+#dvolA { left: 35px; top: 30px; }
+#dvolB { left: 35px; top: 384px; }
+.ipad #dvolA { left: 634px; top: 645px; }
+.ipad #dvolB { left: 954px; top: 645px; }
+.dvol-line { position: absolute; left: 2px; top: 12px; width: 76px; height: 1px; background: var(--grey); }
+.ipad .dvol-line { background: var(--white); }
+.dvol webaudio-slider { position: absolute; left: 0; top: 0; padding: 8px 0; margin-top: -8px; }   /* odmik = večja površina za prst */
+.dvol .spk { left: 82.36px; top: 7.13px; }

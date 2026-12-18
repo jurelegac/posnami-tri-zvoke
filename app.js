@@ -86,8 +86,8 @@ const HALL_IR = "ir/musikvereinsaal.wav"; // posnetek dvorane (Voxengo, prosto z
 const KNOBS = {
   attack:   { def: 0,    min: 0.001, max: 2 },
   decay:    { def: 0.5,  min: 0.005, max: 4 },
-  sustain:  { def: 1 },
-  release:  { def: 0.35, min: 0.005, max: 8 },
+  sustain:  { def: Math.pow(10, -3 / 20) },   // −3 dB: manj pokanja pri dolgih zvokih (melodija)
+  release:  { def: Math.log(1.15 / 0.005) / Math.log(8 / 0.005), min: 0.005, max: 8 },   // 1,15 s
   pitch:    { def: 0 },                // poltoni -12 … +12
   filter:   { def: 0 },                // -1 lowpass … 0 brez … +1 highpass
   feedback: { def: 0 },                // 0 … 1
@@ -593,6 +593,7 @@ document.addEventListener("contextmenu", (e) => e.preventDefault());
 
 // ================= Mreža: glasnost, koraki, pikica =================
 const grid = $("grid");
+const SPEAKER_SVG = document.querySelector(".dvol .spk").outerHTML;   // ikona zvočnika iz Figme
 // Vsaka vrstica je svoj okvir (na iPadu povečan), zato so mere v njej relativne glede na krogce.
 tracks.forEach((t, r) => {
   const row = document.createElement("div");
@@ -604,7 +605,7 @@ tracks.forEach((t, r) => {
   vol.style.top = GRID.volTops[r] - GRID.dotTops[r] + "px";
   Object.entries({
     min: 0, max: 1, step: 0.005, value: FADER_UNITY,
-    width: 260, height: 17, knobwidth: 5, knobheight: 17, ditchlength: 255,
+    width: 237, height: 17, knobwidth: 5, knobheight: 17, ditchlength: 232,
     src: "img/vol-line.svg", knobsrc: "img/vol-knob.svg", tooltip: "",
   }).forEach(([k, v]) => vol.setAttribute(k, v));
   vol.setAttribute("aria-label", `Sound ${r + 1} volume`);
@@ -615,6 +616,7 @@ tracks.forEach((t, r) => {
   });
   onDoubleTap(vol, () => vol.setValue(FADER_UNITY, true));
   row.appendChild(vol);
+  row.insertAdjacentHTML("beforeend", SPEAKER_SVG);
   t.els.vol = vol;
 
   const rnd = document.createElement("button");
@@ -1702,14 +1704,19 @@ function clearDecks() {
   });
   xfadeEl.setValue(0.5, false);
   xfadeVEl.setValue(0.5, false);
+  for (const id in deckVolEls) { deckVol[id] = FADER_UNITY; deckVolEls[id].setValue(FADER_UNITY, false); }
   setXfade(0.5);
   refreshDecks();
 }
 
 // Krivulja enake moči: na sredini slišiš obe plošči. Tone.immediate() = brez zamika 0,2 s, ki ga uporablja ritem.
+// Glasnost plošče (drsnik nad njo) in crossfader se zmnožita.
+let xfadePos = 0.5;
+const deckVol = { A: FADER_UNITY, B: FADER_UNITY };
 function setXfade(v) {
+  xfadePos = v;
   const gain = { A: Math.cos((v * Math.PI) / 2), B: Math.sin((v * Math.PI) / 2) };
-  for (const id in decks) decks[id].ch?.fader.gain.rampTo(gain[id], 0.01, Tone.immediate());
+  for (const id in decks) decks[id].ch?.fader.gain.rampTo(gain[id] * faderGain(deckVol[id]), 0.01, Tone.immediate());
 }
 // iPad ima pokončen drsnik (zgoraj A): vrednost je obrnjena, oba drsnika kažeta isto.
 const xfadeVEl = $("xfadeV");
@@ -1717,6 +1724,16 @@ xfadeEl.addEventListener("input", (e) => { setXfade(+e.target.value); xfadeVEl.s
 xfadeVEl.addEventListener("input", (e) => { setXfade(1 - e.target.value); xfadeEl.setValue(1 - e.target.value, false); });
 onDoubleTap(xfadeEl, () => xfadeEl.setValue(0.5, true));
 onDoubleTap(xfadeVEl, () => xfadeVEl.setValue(0.5, true));
+const deckVolEls = { A: $("volA"), B: $("volB") };
+for (const id in deckVolEls) {
+  const el = deckVolEls[id];
+  el.addEventListener("input", (e) => {
+    deckVol[id] = +e.target.value;
+    setXfade(xfadePos);
+    toast(`volume deck ${id}: ${dbText(faderGain(deckVol[id]))}`, 900);
+  });
+  onDoubleTap(el, () => el.setValue(FADER_UNITY, true));
+}
 
 // Gumb z dvema ploščama: prazna plošča odpre DJ okno, plošča z zvokom se izbere, dva hitra dotika odpreta okno.
 pickEls.forEach((el) => {
@@ -1875,7 +1892,7 @@ function tickTimers() {
 // Dizajn povečamo, kolikor dopušča zaslon, in ga sredinimo. Drsniki in gumbi merijo pot prsta
 // v zaslonskih pikah, zato jim občutljivost zmanjšamo za isti faktor – ročaj ostane pod prstom.
 // Ležeč iPad (ali širok zaslon računalnika) dobi postavitev z vsem na eni strani.
-const draggables = [bpmSlider, xfadeEl, xfadeVEl, ...Object.values(knobEls), ...tracks.map((t) => t.els.vol)];
+const draggables = [bpmSlider, xfadeEl, xfadeVEl, ...Object.values(deckVolEls), ...Object.values(knobEls), ...tracks.map((t) => t.els.vol)];
 function useLayout(ipad) {
   if (isIpad() === ipad) return;
   closeEditor();
@@ -1886,6 +1903,7 @@ function useLayout(ipad) {
   Object.assign(DESIGN, { w: l.w, h: l.h });
   Object.assign(CUT, l.cut);
   djEl.hidden = !ipad;                   // na iPadu sta plošči vedno na strani
+  tracks.forEach((t) => Object.assign(t.els.vol, ipad ? { width: 260, ditchlength: 255 } : { width: 237, ditchlength: 232 }));
   if (ipad) drawDecks();
   refreshDecks();
   select(selected);                      // na iPadu odpre urejevalnik izbranega zvoka
