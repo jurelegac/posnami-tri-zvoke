@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=24">
+  <link rel="stylesheet" href="style.css?v=25">
 
   <!-- Tone.js: zvočni pogon (vzorčevalnik, ovojnica, filtri, efekti, takt) -->
   <script src="https://unpkg.com/tone@15.1.22/build/Tone.js"></script>
@@ -174,8 +174,8 @@
 
     <!-- DJ okno (Figma, okvir 76:152): dve plošči za praskanje in drsnik med njima -->
     <div id="dj" role="dialog" aria-label="DJ window" hidden>
-      <button class="deck-load" id="loadA" style="left:269px;top:48px" aria-label="Deck A">A</button>
-      <div class="deck" id="deckA" style="top:73px" role="img" aria-label="Deck A – turn it with a finger"><span></span></div>
+      <button class="deck-load" id="loadA" style="left:269px;top:92px" aria-label="Deck A">A</button>
+      <div class="deck" id="deckA" style="top:108px" role="img" aria-label="Deck A – turn it with a finger"><span></span></div>
       <div id="xfadeMid"></div>
       <webaudio-slider id="xfade" min="0" max="1" step="0.005" value="0.5"
         width="261" height="19" knobwidth="41" knobheight="19" ditchlength="220"
@@ -184,8 +184,8 @@
       <webaudio-slider id="xfadeV" class="ipad-only" min="0" max="1" step="0.005" value="0.5" direction="vert"
         width="41" height="255" knobwidth="41" knobheight="19" ditchlength="236"
         src="img/xfade-vline.svg" knobsrc="img/xfade-vknob.svg" tooltip="" aria-label="Crossfader A – B"></webaudio-slider>
-      <p class="phone-only xfade-label" style="left:19px;top:342px">A</p>
-      <p class="phone-only xfade-label" style="left:295px;top:342px">B</p>
+      <p class="phone-only xfade-label" style="left:19px;top:379px">A</p>
+      <p class="phone-only xfade-label" style="left:295px;top:379px">B</p>
       <p class="ipad-only xfade-label" style="left:838px;top:327px">A</p>
       <p class="ipad-only xfade-label" style="left:838px;top:605px">B</p>
       <!-- glasnost plošč (Figma "Group 42"): ročaj, črta in zvočnik -->
@@ -195,8 +195,8 @@
       <div class="dvol" id="dvolB"><span class="dvol-line"></span><webaudio-slider id="volB" min="0" max="1" step="0.005" value="0.8"
         width="78" height="24" knobwidth="7.18" knobheight="24" ditchlength="70.82"
         src="img/dvol-bg.svg" knobsrc="img/dvol-knob.svg" tooltip="" aria-label="Deck B volume"></webaudio-slider><svg class="spk" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><rect y="2.5" width="7" height="7"/><path d="M8 2.5V9.5L12 12V0L8 2.5Z"/></svg></div>
-      <div class="deck" id="deckB" style="top:411px" role="img" aria-label="Deck B – turn it with a finger"><span></span></div>
-      <button class="deck-load" id="loadB" style="left:268px;top:644px" aria-label="Deck B">B</button>
+      <div class="deck" id="deckB" style="top:448px" role="img" aria-label="Deck B – turn it with a finger"><span></span></div>
+      <button class="deck-load" id="loadB" style="left:268px;top:671px" aria-label="Deck B">B</button>
       <button class="dj-btn" id="djBack" style="left:41px" aria-label="Back"><svg viewBox="0 0 35 35" width="35" height="35" aria-hidden="true"><path d="M28 18H7.5M13.5 11.5L7 18L13.5 24.5" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button id="djRec" aria-label="Record everything to WAV"><span class="dot"></span></button>
       <p class="label dj-label" id="djTimer" style="left:134px">00:00:00</p>

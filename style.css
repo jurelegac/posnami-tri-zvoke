@@ -355,10 +355,10 @@ button:focus { outline: none; }
 }
 .deck-load::before { content: ""; position: absolute; inset: -8px; }   /* večja površina za prst */
 .deck-load:active { transform: scale(1.25); }
-#xfadeMid { position: absolute; left: 159.5px; top: 337px; width: 1px; height: 27px; background: var(--grey); }
-#xfade { position: absolute; left: 29px; top: 331px; padding: 10px 0; }   /* odmik = večja površina za prst */
+#xfadeMid { position: absolute; left: 159.5px; top: 374px; width: 1px; height: 27px; background: var(--grey); }
+#xfade { position: absolute; left: 29px; top: 368px; padding: 10px 0; }   /* odmik = večja površina za prst */
 .dj-btn {
-  top: 722px;
+  top: 730px;
   width: 35px;
   height: 35px;
   background: var(--grey);
@@ -370,12 +370,12 @@ button:focus { outline: none; }
 .dj-btn svg { display: block; }
 .dj-btn:active { background: #000; color: var(--white); }
 .dj-btn:active path { stroke: var(--white); }
-#djRec { left: 142px; top: 721px; width: 36px; height: 36px; border-radius: 50%; background: var(--red); }
+#djRec { left: 142px; top: 729px; width: 36px; height: 36px; border-radius: 50%; background: var(--red); }
 #djRec::before { content: ""; position: absolute; inset: -10px -8px -22px; }
 #djRec .dot { position: absolute; left: 12px; top: 12px; width: 12px; height: 12px; border-radius: 50%; background: var(--white); opacity: 0; }
 #djRec.recording .dot { opacity: 1; animation: blink 1s steps(2, start) infinite; }
 #djRec:active { transform: scale(.95); }
-.dj-label { top: 761px; color: #000; font-variant-numeric: tabular-nums; pointer-events: none; }
+.dj-label { top: 769px; color: #000; font-variant-numeric: tabular-nums; pointer-events: none; }
 
 /* ===== Okno zvoka (Figma "pop up_sound", 320 × 813) ===== */
 #editBack {
@@ -661,8 +661,8 @@ html:has(.editing, .dj), body:has(.editing, .dj), #app:is(.editing, .dj) { backg
 
 /* glasnost plošč: črta 2…78, ročaj 7 × 24, zvočnik desno (Figma "Group 42") */
 .dvol { position: absolute; width: 95px; height: 25px; }
-#dvolA { left: 35px; top: 30px; }
-#dvolB { left: 35px; top: 384px; }
+#dvolA { left: 35px; top: 80px; }
+#dvolB { left: 35px; top: 421px; }
 .ipad #dvolA { left: 634px; top: 645px; }
 .ipad #dvolB { left: 954px; top: 645px; }
 .dvol-line { position: absolute; left: 2px; top: 12px; width: 76px; height: 1px; background: var(--grey); }
