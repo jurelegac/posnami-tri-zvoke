@@ -323,7 +323,7 @@ function stopAll(t) {
 // Predogled (tap na lik, efekt, oktavo): cel posnetek z ovojnico.
 function preview(t) {
   const buf = t.on.nazaj ? t.rev : t.fwd;
-  if (buf) trigger(t, Tone.immediate(), { duration: soundLength(t, buf) });
+  if (buf) { trigger(t, Tone.immediate(), { duration: soundLength(t, buf) }); faceHit(t); }
 }
 
 // ================= Sekvencer =================
@@ -673,7 +673,32 @@ function movePlayhead(t, step) {
 function showStep(t, step, played) {
   movePlayhead(t, step);
   showSteps(t);                          // če je telefon preskočil sličico z naključno spremembo
-  if (played) flash(t.els.steps[step], "hit");
+  if (played) { flash(t.els.steps[step], "hit"); faceHit(t); }
+}
+
+// Obraz na krogu (Figma "karakter 01"): ob udarcu oči skočijo, črtica zdrsne po nosu, usta se odprejo
+// in spet zaprejo. Gibi so iz Figmine zanke (prvih 0,6 s od 2 s), na koncu se obraz vrne v mirovanje.
+// Krajši korak (hitrejši tempo ali delitev) = hitrejši gib, da je obraz vedno v ritmu.
+const FACE = {
+  maxMs: 600,
+  offsets: [0, 0.3, 0.55, 0.8, 1],
+  parts: {
+    ".pupil-l": ["translate(0,0)", "translate(4px,-3px)", "translate(3px,3px)", "translate(7px,0)", "translate(0,0)"],
+    ".pupil-r": ["translate(0,0)", "translate(9px,0)", "translate(4px,-6px)", "translate(4px,2px)", "translate(0,0)"],
+    ".nose": ["translate(0,0)", "translate(0,-30px)", "translate(0,-13px)", "translate(0,-1px)", "translate(0,0)"],
+    ".mouth": ["scale(1,.0802)", "translate(0,-5.9px) scale(1,1)", "translate(-.5px,-1.9px) scale(.312,1)",
+      "translate(1px,-1.9px) scale(.775,1)", "scale(1,.0802)"],
+  },
+};
+const faceEl = document.querySelector("#shape0 .face");
+function faceHit(t) {
+  if (t.r !== 0 || !shapeEls[0].classList.contains("selected") || document.hidden) return;
+  const duration = Math.min(FACE.maxMs, stepSeconds(t) * 900);
+  for (const sel in FACE.parts) {
+    const el = faceEl.querySelector(sel);
+    el.getAnimations().forEach((an) => an.cancel());   // nov udarec začne gib znova
+    el.animate(FACE.parts[sel].map((transform, i) => ({ transform, offset: FACE.offsets[i] })), { duration, easing: "linear" });
+  }
 }
 
 function flash(el, cls, ms = 90) {
@@ -1080,6 +1105,7 @@ function noteOn(note, vel) {
   const v = trigger(t, Tone.immediate(), { note, velocity: Math.pow(vel, 1.3) });
   if (v) t.held.set(note, v);
   flash(shapeEls[lastTrack], "hit");
+  faceHit(t);
 }
 
 function noteOff(note) {

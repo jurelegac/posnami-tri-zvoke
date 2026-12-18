@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=22">
+  <link rel="stylesheet" href="style.css?v=23">
 
   <!-- Tone.js: zvočni pogon (vzorčevalnik, ovojnica, filtri, efekti, takt) -->
   <script src="https://unpkg.com/tone@15.1.22/build/Tone.js"></script>
@@ -48,6 +48,16 @@
     <button class="shape" id="shape0" aria-label="Sound 1 (circle)">
       <svg viewBox="0 0 73 73" width="73" height="73">
         <circle class="body" cx="36.5" cy="36.5" r="36.5"/>
+        <!-- obraz (Figma "karakter 01", krog 113,97): pokaže se, ko je krog izbran, in govori ob vsakem udarcu -->
+        <g class="face" transform="scale(0.64053)" aria-hidden="true">
+          <circle cx="34.5" cy="40.5" r="8.5" fill="#f200ff"/>
+          <circle cx="80.5" cy="40.5" r="8.5" fill="#f200ff"/>
+          <circle class="pupil-l" cx="32" cy="41" r="3" fill="#fff"/>
+          <circle class="pupil-r" cx="76" cy="43" r="3" fill="#fff"/>
+          <line x1="58" y1="32" x2="58" y2="69" stroke="#000"/>
+          <rect class="nose" x="50" y="66" width="17" height="4" fill="#f200ff"/>
+          <ellipse class="mouth" cx="58.5" cy="94" rx="18.5" ry="6.2375" fill="#000"/>
+        </g>
         <circle class="rec" cx="36.5" cy="59.5" r="11.5"/>
       </svg>
     </button>
@@ -204,6 +214,6 @@
     </div>
   </main>
 
-  <script type="module" src="app.js?v=26"></script>
+  <script type="module" src="app.js?v=27"></script>
 </body>
 </html>

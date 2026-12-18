@@ -669,3 +669,10 @@ html:has(.editing, .dj), body:has(.editing, .dj), #app:is(.editing, .dj) { backg
 .ipad .dvol-line { background: var(--white); }
 .dvol webaudio-slider { position: absolute; left: 0; top: 0; padding: 8px 0; margin-top: -8px; }   /* odmik = večja površina za prst */
 .dvol .spk { left: 82.36px; top: 7.13px; }
+
+/* obraz na krogu: znak, da je krog izbran (namesto rdeče pike na iPadu) */
+.face { opacity: 0; transition: opacity .15s; pointer-events: none; }
+.shape.selected .face { opacity: 1; }
+.face :is(.pupil-l, .pupil-r, .nose, .mouth) { transform-box: fill-box; transform-origin: center; }
+.face .mouth { transform: scale(1, .0802); }    /* zaprta usta: 37 × 1 kot v Figmi */
+.ipad #shape0.selected:not(.recording) .rec { opacity: 0; }
