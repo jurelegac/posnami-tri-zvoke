@@ -676,28 +676,51 @@ function showStep(t, step, played) {
   if (played) { flash(t.els.steps[step], "hit"); faceHit(t); }
 }
 
-// Obraz na krogu (Figma "karakter 01"): ob udarcu oči skočijo, črtica zdrsne po nosu, usta se odprejo
-// in spet zaprejo. Gibi so iz Figmine zanke (prvih 0,6 s od 2 s), na koncu se obraz vrne v mirovanje.
+// Obrazi na likih (Figma "karakter 01"): ob udarcu oči skočijo, nos/črtica se premakne, usta (krog) se odprejo,
+// tipke klavirja (kvadrat) zamigetajo. Ključne točke so iz Figmine zanke 2 s: gib traja do 0,397 (≈ 0,8 s),
+// tu ga stisnemo v prvih 85 % udarca, nato se obraz mehko vrne v mirovanje, da je naslednji udarec spet viden.
 // Krajši korak (hitrejši tempo ali delitev) = hitrejši gib, da je obraz vedno v ritmu.
-const FACE = {
-  maxMs: 600,
-  offsets: [0, 0.3, 0.55, 0.8, 1],
-  parts: {
-    ".pupil-l": ["translate(0,0)", "translate(4px,-3px)", "translate(3px,3px)", "translate(7px,0)", "translate(0,0)"],
-    ".pupil-r": ["translate(0,0)", "translate(9px,0)", "translate(4px,-6px)", "translate(4px,2px)", "translate(0,0)"],
-    ".nose": ["translate(0,0)", "translate(0,-30px)", "translate(0,-13px)", "translate(0,-1px)", "translate(0,0)"],
-    ".mouth": ["scale(1,.0802)", "translate(0,-5.9px) scale(1,1)", "translate(-.5px,-1.9px) scale(.312,1)",
-      "translate(1px,-1.9px) scale(.775,1)", "scale(1,.0802)"],
+const FACE_END = 0.3974, FACE_HOLD = 0.85, FACE_MAX_MS = 600;
+const mv = (times, pts) => ({ times, prop: "transform", frames: pts.map(([x, y]) => `translate(${x}px,${y}px)`) });
+const PINK = "#f200ff", KEY_EASE = "cubic-bezier(.5,0,.5,1)";
+const keys = (times) => ({ times, prop: "fill", easing: KEY_EASE, frames: [PINK, "#000", PINK, "#000", PINK] });
+const FACES = [
+  { // krog
+    p1: mv([0, .0996, .1986, .2991, .3972], [[0, 0], [3, -8], [3, 1], [8, -3], [-1, -3]]),
+    p2: mv([0, .1008, .198, .2999, .3972], [[0, 0], [9, -2], [5, -7], [0, -2], [9, -2]]),
+    n1: mv([0, .198, .3972], [[0, 0], [0, -34], [0, 0]]),
+    m1: { times: [0, .198, .3972], prop: "transform",
+      frames: ["translate(0,0) scale(1,1)", "translate(0,-9px) scale(1,8.5)", "translate(0,-2px) scale(1,1)"] },
   },
-};
-const faceEl = document.querySelector("#shape0 .face");
+  { // trikotnik
+    p1: mv([0, .1008, .198, .2988, .3972], [[0, 0], [9, -4], [4, 2], [4, -7], [0, -2]]),
+    p2: mv([0, .1295, .2527, .3202, .3972], [[0, 0], [4, -7], [4, 2], [0, -3], [9, -2]]),
+    n1: mv([0, .1986, .3972], [[0, 0], [34, 0], [1, 0]]),
+  },
+  { // kvadrat
+    p1: mv([0, .1024, .2012, .306, .3972], [[0, 0], [4, -5], [6, 4], [9, 0], [0, 0]]),
+    p2: mv([0, .1098, .2035, .3139, .3974], [[0, 0], [9, 0], [4, 4], [5, -5], [0, 0]]),
+    n1: mv([0, .1951, .3972], [[0, 0], [0, -11], [0, 0]]),
+    n2: mv([0, .198, .3972], [[0, 0], [0, 9], [0, 0]]),
+    k1: keys([0, .0809, .1561, .2553, .3963]),
+    k2: keys([0, .1482, .1903, .2307, .3151]),
+    k3: keys([0, .0496, .2035, .2988, .3963]),
+    k4: keys([0, .1098, .2397, .2836, .3963]),
+    k5: keys([0, .043, .0996, .3398, .3963]),
+  },
+];
+const faceEls = shapeEls.map((el) => el.querySelector(".face"));
 function faceHit(t) {
-  if (t.r !== 0 || !shapeEls[0].classList.contains("selected") || document.hidden) return;
-  const duration = Math.min(FACE.maxMs, stepSeconds(t) * 900);
-  for (const sel in FACE.parts) {
-    const el = faceEl.querySelector(sel);
+  const face = FACES[t.r];
+  if (!face || !shapeEls[t.r].classList.contains("selected") || document.hidden) return;
+  const duration = Math.min(FACE_MAX_MS, stepSeconds(t) * 900);
+  for (const cls in face) {
+    const { times, prop, frames, easing = "linear" } = face[cls];
+    const el = faceEls[t.r].querySelector("." + cls);
     el.getAnimations().forEach((an) => an.cancel());   // nov udarec začne gib znova
-    el.animate(FACE.parts[sel].map((transform, i) => ({ transform, offset: FACE.offsets[i] })), { duration, easing: "linear" });
+    const kf = frames.map((v, i) => ({ [prop]: v, offset: Math.min(FACE_HOLD, (times[i] / FACE_END) * FACE_HOLD), easing }));
+    kf.push({ [prop]: frames[0], offset: 1 });
+    el.animate(kf, { duration });
   }
 }
 

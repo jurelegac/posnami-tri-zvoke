@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=23">
+  <link rel="stylesheet" href="style.css?v=24">
 
   <!-- Tone.js: zvočni pogon (vzorčevalnik, ovojnica, filtri, efekti, takt) -->
   <script src="https://unpkg.com/tone@15.1.22/build/Tone.js"></script>
@@ -45,18 +45,18 @@
     <button class="oct" data-track="2" data-dir="1"  style="left:267px" aria-label="Sound 3 octave up">+</button>
 
     <!-- Trije gumbi za snemanje: krog, trikotnik, kvadrat -->
+    <!-- Obrazi iz Figme "karakter 01" (liki 113,97 px, zato scale 0,64053): pokažejo se na izbranem liku in govorijo ob vsakem udarcu -->
     <button class="shape" id="shape0" aria-label="Sound 1 (circle)">
       <svg viewBox="0 0 73 73" width="73" height="73">
         <circle class="body" cx="36.5" cy="36.5" r="36.5"/>
-        <!-- obraz (Figma "karakter 01", krog 113,97): pokaže se, ko je krog izbran, in govori ob vsakem udarcu -->
         <g class="face" transform="scale(0.64053)" aria-hidden="true">
           <circle cx="34.5" cy="40.5" r="8.5" fill="#f200ff"/>
           <circle cx="80.5" cy="40.5" r="8.5" fill="#f200ff"/>
-          <circle class="pupil-l" cx="32" cy="41" r="3" fill="#fff"/>
-          <circle class="pupil-r" cx="76" cy="43" r="3" fill="#fff"/>
+          <circle class="p1" cx="31" cy="44" r="3" fill="#fff"/>
+          <circle class="p2" cx="76" cy="43" r="3" fill="#fff"/>
           <line x1="58" y1="32" x2="58" y2="69" stroke="#000"/>
-          <rect class="nose" x="50" y="66" width="17" height="4" fill="#f200ff"/>
-          <ellipse class="mouth" cx="58.5" cy="94" rx="18.5" ry="6.2375" fill="#000"/>
+          <rect class="n1" x="50" y="66" width="17" height="4" fill="#f200ff"/>
+          <ellipse class="m1" cx="58" cy="94" rx="9" ry="1" fill="#000"/>
         </g>
         <circle class="rec" cx="36.5" cy="59.5" r="11.5"/>
       </svg>
@@ -64,12 +64,38 @@
     <button class="shape" id="shape1" aria-label="Sound 2 (triangle)">
       <svg viewBox="0 0 98 98" width="98" height="98">
         <path class="body" d="M49 0L91.4352 73.5H6.5648L49 0Z"/>
+        <g class="face" transform="scale(0.64052)" aria-hidden="true">
+          <circle cx="58.5" cy="61.5" r="8.5" fill="#f200ff"/>
+          <circle cx="98.5" cy="61.5" r="8.5" fill="#f200ff"/>
+          <circle class="p1" cx="54" cy="64" r="3" fill="#fff"/>
+          <circle class="p2" cx="94" cy="64" r="3" fill="#fff"/>
+          <path d="M76 27V79M72.82 75.82L76 79L79.18 75.82" stroke="#000" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="58" y1="91" x2="95" y2="91" stroke="#000"/>
+          <rect class="n1" x="57" y="83" width="4" height="17" fill="#f200ff"/>
+        </g>
         <path class="rec" d="M49 33L62.8564 57H35.1436L49 33Z"/>
       </svg>
     </button>
     <button class="shape" id="shape2" aria-label="Sound 3 (square)">
       <svg viewBox="0 0 73 73" width="73" height="73">
         <rect class="body" x="0" y="0" width="73" height="73"/>
+        <g class="face" transform="scale(0.64053)" aria-hidden="true">
+          <circle cx="27.5" cy="31.5" r="8.5" fill="#f200ff"/>
+          <circle cx="83.5" cy="31.5" r="8.5" fill="#f200ff"/>
+          <circle class="p1" cx="23" cy="32" r="3" fill="#fff"/>
+          <circle class="p2" cx="79" cy="32" r="3" fill="#fff"/>
+          <g class="n1"><line x1="53.5" y1="37.5" x2="53.5" y2="57.5" stroke="#000" stroke-linecap="round"/><ellipse cx="51" cy="57.5" rx="4" ry="1.5" fill="#f200ff"/></g>
+          <g class="n2"><line x1="58.5" y1="32.5" x2="58.5" y2="52.5" stroke="#000" stroke-linecap="round"/><ellipse cx="61" cy="52.5" rx="4" ry="1.5" fill="#f200ff"/></g>
+          <rect class="k1" x="36" y="68" width="7" height="28" fill="#f200ff"/>
+          <rect class="k2" x="45" y="68" width="7" height="28" fill="#f200ff"/>
+          <rect class="k3" x="54" y="68" width="7" height="28" fill="#f200ff"/>
+          <rect class="k4" x="63" y="68" width="7" height="28" fill="#f200ff"/>
+          <rect class="k5" x="72" y="68" width="7" height="28" fill="#f200ff"/>
+          <rect x="41" y="68" width="6" height="18" fill="#fff"/>
+          <rect x="50" y="68" width="6" height="18" fill="#fff"/>
+          <rect x="59" y="68" width="6" height="18" fill="#fff"/>
+          <rect x="68" y="68" width="6" height="18" fill="#fff"/>
+        </g>
         <rect class="rec" x="23" y="23" width="27" height="27"/>
       </svg>
     </button>
@@ -214,6 +240,6 @@
     </div>
   </main>
 
-  <script type="module" src="app.js?v=27"></script>
+  <script type="module" src="app.js?v=28"></script>
 </body>
 </html>
